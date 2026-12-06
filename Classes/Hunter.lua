@@ -1,4 +1,4 @@
--- Hunter profile. NOT TESTED IN GAME YET: spell IDs are WoW Classic's; Forever may add or change some.
+-- Hunter profile, with two styles of play (see variants). NOT TESTED IN GAME YET: spell IDs are WoW Classic's; Forever may add or change some.
 -- See Classes/_Template.lua for what each field means.
 local Muster = _G.Muster
 
@@ -41,6 +41,30 @@ Muster.RegisterClass("HUNTER", {
     ["H-Atacar"]  = { always = true, icon = "ABILITY_HUNTER_PET_WOLF", body = function() return "/petattack" end },
     ["H-Venda"]   = { always = true, body = function() return UseList({6451, 6450, 3531, 3530, 2581, 1251}, "[@player] ") end },
     ["H-Pocion"]  = { always = true, body = function() return UseList({3928, 1710, 929, 858, 118}) end },
+  },
+
+  -- Two ways to play a hunter. "distancia" is the class's bars as they are; "cuerpo" moves the
+  -- melee abilities and traps to the easy buttons. Switch with /muster estilo or the panel.
+  defaultVariant = "distancia",
+  variants = {
+    distancia = { name = "A distancia / Ranged" },
+    cuerpo = {
+      name = "Cuerpo a cuerpo / Melee",
+      bars = {
+        main = {
+          [1] = "m:H-Raptor",  [2] = "mangosta",   [3] = "alas",
+          [4] = "serpiente",   [5] = "marca",      [6] = "separacion",
+          [7] = "arcano",      [8] = "conmocion",  [9] = "autodisparo",
+          [10] = "multiple",   [11] = "fingir",    [12] = "m:H-Atacar",
+        },
+        shift = {
+          [1] = "congelante",  [2] = "inmolacion", [3] = "escarcha",
+          [4] = "curar_masc",  [5] = "mono",       [6] = "halcon",
+          [7] = "llamar_masc", [8] = "revivir",    [9] = "alimentar",
+          [10] = "guepardo",   [11] = "apuntado",  [12] = "rastrear",
+        },
+      },
+    },
   },
 
   bars = {

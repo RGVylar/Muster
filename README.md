@@ -47,6 +47,7 @@ Muster places bars through [Bartender4](https://www.curseforge.com/wow/addons/ba
 - `/muster keys <device>`: binds any registered device.
 - `/muster list`: classes, devices and layouts available.
 - `/muster help`: this list in game.
+- `/muster estilo [name]` (or `style`): list your class's styles of play, or switch to one and place it. The hunter has two: ranged (`distancia`) and melee (`cuerpo`).
 - `/muster deshacer` (or `undo`): puts bars, keys, gamepad settings and bar positions back as they were before the last change.
 - `/muster auto [on|off]`: detects the device on its own. A Steam Deck screen (1280x800) turns the gamepad on and uses the `deck` bars; any other screen turns it off and uses `home`.
 - `/muster aprender [ask|auto|off]` (or `learn`): what to do when you learn a new spell or rank: ask before placing it (default), place it on its own, or nothing. It only fills empty buttons or upgrades the same spell, never something you put there yourself.

@@ -132,9 +132,42 @@ do
     { L.UI_RELOAD, "reload" },
   }, 190, 30, -14)
 
+  -- Style of play, only for classes that have more than one
+  local style = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+  style:SetSize(300, 24)
+  style:SetPoint("TOPLEFT", main, "BOTTOMLEFT", 0, -8)
+  local function StyleKeys(profile)
+    local keys = {}
+    for k in pairs(profile.variants) do keys[#keys + 1] = k end
+    table.sort(keys)
+    return keys
+  end
+  local function ShowStyle()
+    local _, token = UnitClass("player")
+    local profile = Muster.classes[token or ""]
+    if not (profile and profile.variants) then style:Hide(); return end
+    local v = Muster.Variant(profile)
+    style:SetText(L.UI_STYLE:format(v and (profile.variants[v].name or v) or "-"))
+    style:Show()
+  end
+  style:SetScript("OnClick", function()
+    local _, token = UnitClass("player")
+    local profile = Muster.classes[token or ""]
+    if not (profile and profile.variants) then return end
+    local keys, cur = StyleKeys(profile), Muster.Variant(profile)
+    local nextKey = keys[1]
+    for i, k in ipairs(keys) do if k == cur then nextKey = keys[i % #keys + 1] end end
+    Run("estilo " .. nextKey)
+    C_Timer.After(0.3, ShowStyle)
+  end)
+  style:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine("/muster estilo", 1, 1, 1); GameTooltip:Show()
+  end)
+  style:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
   -- Screen
   local checkText
-  local hScreen = Section(panel, L.UI_SEC_SCREEN, main, -20)
+  local hScreen = Section(panel, L.UI_SEC_SCREEN, style, -20)
   local screen = Row(panel, hScreen, {
     { L.UI_DEV_HOME_SHORT, "ui home" },
     { L.UI_DEV_DECK, "ui deck" },
@@ -218,6 +251,7 @@ do
     hide:SetChecked(DB().minimap.hide)
     frames:SetChecked(DB().moveFrames ~= false)
     ShowLearn()
+    ShowStyle()
     checkText:SetText("")
     profiles:SetText(L.LIST:format(table.concat(Muster.Sorted(Muster.classes), ", "),
       table.concat(Muster.Sorted(Muster.devices), ", "), table.concat(Muster.Sorted(Muster.layouts), ", ")))
@@ -236,9 +270,11 @@ local ICON = 34
 local sheetDevice -- "naga" or "deck"
 local sheetPage   -- "main", "stealth", "shift", "alt" or a page number
 
+-- The player's class profile and the key its changes are saved under (class, or class/style)
 local function Profile()
   local _, token = UnitClass("player")
-  return Muster.classes[token or ""], token
+  local profile = Muster.classes[token or ""]
+  return profile, profile and Muster.ProfileKey(profile) or token
 end
 
 local function PageLabel(page)
