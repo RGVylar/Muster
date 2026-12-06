@@ -1,12 +1,12 @@
 # Muster
 
-Addon de WoW Forever (cliente esES) que deja tu forma de jugar montada en cualquier aparato con un comando: coloca habilidades y macros, asigna las teclas del ratón o del mando y coloca la interfaz según la pantalla.
+A WoW Forever addon (esES client) that sets up your way of playing on any device with one command: it places abilities and macros, binds the mouse or gamepad buttons, and arranges the UI for the screen.
 
-Antes se llamaba NagaPicaro. Ahora mismo trae el perfil del pícaro con un Razer Naga V2 Pro de 12 botones; la idea es añadir más clases y aparatos como perfiles.
+It used to be called NagaPicaro. Right now it ships the rogue profile for a 12-button Razer Naga V2 Pro; the plan is to add more classes and devices as profiles.
 
-Este repositorio es la carpeta del addon tal cual: se clona en `Interface/AddOns/Muster`.
+This repository is the addon folder as is: clone it into `Interface/AddOns/Muster`.
 
-## Instalar o actualizar
+## Install or update
 
 PC (Windows):
 
@@ -15,26 +15,26 @@ cd "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns"
 git clone https://github.com/RGVylar/Muster.git
 ```
 
-Steam Deck: lo mismo dentro de la carpeta `_forever_/Interface/AddOns` de Proton.
+Steam Deck: the same, inside the `_forever_/Interface/AddOns` folder in the Proton prefix.
 
-Para actualizar: `git pull` en la carpeta del addon y `/reload` en el juego.
+To update: `git pull` in the addon folder and `/reload` in game.
 
-Si tienes la carpeta antigua `NagaPicaro`, bórrala: los dos addons a la vez chocan.
+If you still have the old `NagaPicaro` folder, delete it: the two addons clash if both are loaded.
 
-## Comandos
+## Commands
 
-`/muster`, `/mu` o `/naga` (el nombre antiguo sigue funcionando):
+`/muster`, `/mu` or `/naga` (the old name still works):
 
-- `/muster`: coloca habilidades y macros (barra 1 normal y en sigilo, barra 5 = Shift, barra 6 = Alt) y asigna las teclas 1-9, 0, - y = (también ' y ¡ del teclado español).
-- `/muster ui`: coloca las barras de Bartender4 como en el PC de casa.
-- `/muster ui deck`: las mismas barras y, después, mete dentro de la pantalla lo que se salga (Steam Deck, 1280x800); la barra de experiencia va centrada abajo. En casa se vuelve con `/muster ui`.
-- `/muster check`: dice qué barras o marcos se salen de la pantalla y cuánto.
-- `/muster mando`: asigna los botones del mando (modo mando nativo de WoW) a las mismas barras. LT = Shift y RT = Alt (CVars `GamePadEmulateShift`/`GamePadEmulateAlt`). A saltar, LB siguiente enemigo, L3 interactuar, R3 correr automático, Start menú, Select mapa, RT+Select bolsas. Los botones traseros de la Deck mandan 9, 0, - y = desde Steam Input.
+- `/muster`: places abilities and macros (bar 1 normal and in stealth, bar 5 = Shift, bar 6 = Alt) and binds keys 1-9, 0, - and = (also ' and ¡ on a Spanish keyboard).
+- `/muster ui`: positions the Bartender4 bars as on the home PC.
+- `/muster ui deck`: the same bars, then moves anything that falls off screen back inside (Steam Deck, 1280x800); the experience bar is centred at the bottom. Back home, `/muster ui` restores the usual layout.
+- `/muster check`: reports which bars or frames fall off screen, and by how much.
+- `/muster mando`: binds the gamepad buttons (WoW's native gamepad mode) to the same bars. LT = Shift and RT = Alt (CVars `GamePadEmulateShift`/`GamePadEmulateAlt`). A jump, LB next enemy, L3 interact, R3 autorun, Start game menu, Select map, RT+Select bags. The Deck's back buttons send 9, 0, - and = through Steam Input.
 
-## Teclas del Naga
+## Naga keys
 
-Bloque central 3x4 = botones 1 a 12 (teclas 1..=). Shift + botón = barra izquierda; Alt + botón = barra derecha (venda, poción, piedra de hogar).
+Central 3x4 block = buttons 1 to 12 (keys 1..=). Shift + button = left bar; Alt + button = right bar (bandage, potion, hearthstone).
 
-## Regla
+## Rule
 
-Cualquier cambio, en el PC o en la Deck, se sube aquí y se baja en el otro. Así no hay dos versiones distintas.
+Every change, on the PC or on the Deck, is pushed here and pulled on the other. That way there are never two different versions.
