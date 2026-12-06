@@ -1,0 +1,276 @@
+-- Muster extras: undo, automatic device, new spells, bag macros, sharing.
+-- Loaded after Core.lua and the profiles, before Commands.lua.
+local Muster = _G.Muster
+local L = Muster.L
+
+local function DB()
+  MusterDB = MusterDB or {}
+  if MusterDB.auto == nil then MusterDB.auto = true end
+  MusterDB.learn = MusterDB.learn or "ask" -- "ask", "auto" or "off"
+  return MusterDB
+end
+Muster.DB = DB
+
+---------------------------------------------------------------------------
+-- Undo: a picture of bars, keys, gamepad settings and bar positions, taken before each change
+---------------------------------------------------------------------------
+-- Action slots Muster may touch: bar 1, the stance or form pages and the two side bars
+local SLOTS = {}
+for i = 1, 12 do SLOTS[#SLOTS + 1] = i end
+for i = 49, 108 do SLOTS[#SLOTS + 1] = i end
+
+local CVARS = { "GamePadEnable", "GamePadEmulateShift", "GamePadEmulateAlt", "GamePadEmulateCtrl",
+  "GamePadCursorAutoEnable" }
+
+local function DeviceKeys()
+  local keys, seen = {}, {}
+  local function add(k) if k and not seen[k] then seen[k] = true; keys[#keys + 1] = k end end
+  for _, dev in pairs(Muster.devices) do
+    for _, b in ipairs(dev.buttons or {}) do add(b[1]); add("SHIFT-" .. b[1]); add("ALT-" .. b[1]) end
+    for _, a in ipairs(dev.actions or {}) do add(a[1]) end
+  end
+  return keys
+end
+
+function Muster.Snapshot()
+  local snap = { actions = {}, bindings = {}, cvars = {}, bars = {} }
+  for _, slot in ipairs(SLOTS) do
+    local t, id = GetActionInfo(slot)
+    if t == "macro" then
+      snap.actions[slot] = { t = "macro", name = GetActionText(slot) }
+    elseif t == "spell" or t == "item" then
+      snap.actions[slot] = { t = t, id = id }
+    end
+  end
+  for _, k in ipairs(DeviceKeys()) do snap.bindings[k] = GetBindingAction(k) or "" end
+  for _, c in ipairs(CVARS) do snap.cvars[c] = GetCVar(c) end
+  for _, e in ipairs(Muster.AllBars()) do
+    local p = e[2].config and e[2].config.position
+    if p then snap.bars[e[1]] = { point = p.point, x = p.x, y = p.y, scale = p.scale } end
+  end
+  DB().undo = snap
+end
+
+function Muster.Undo()
+  local snap = DB().undo
+  if not snap then Muster.Print(L.UNDO_NONE); return end
+  for _, slot in ipairs(SLOTS) do
+    PickupAction(slot); ClearCursor()
+    local a = snap.actions[slot]
+    if a then
+      if a.t == "spell" then
+        if C_Spell and C_Spell.PickupSpell then C_Spell.PickupSpell(a.id) else PickupSpell(a.id) end
+      elseif a.t == "item" then
+        if C_Item and C_Item.PickupItem then C_Item.PickupItem(a.id) else PickupItem(a.id) end
+      elseif a.t == "macro" and a.name then
+        local idx = GetMacroIndexByName(a.name)
+        if idx and idx > 0 then PickupMacro(idx) end
+      end
+      if GetCursorInfo() then PlaceAction(slot) end
+      ClearCursor()
+    end
+  end
+  for k, action in pairs(snap.bindings) do
+    if action == "" then SetBinding(k) else SetBinding(k, action) end
+  end
+  Muster.SaveAllBindings()
+  for c, v in pairs(snap.cvars) do if v then pcall(SetCVar, c, v) end end
+  for _, e in ipairs(Muster.AllBars()) do
+    local p = snap.bars[e[1]]
+    if p then Muster.SetPos(e[2], p.point, p.x, p.y, p.scale) end
+  end
+  DB().undo = nil
+  Muster.Print(L.UNDO_DONE)
+end
+
+---------------------------------------------------------------------------
+-- Automatic device: the Steam Deck screen is 1280x800
+---------------------------------------------------------------------------
+function Muster.DetectDevice()
+  local w, h = 0, 0
+  if GetPhysicalScreenSize then w, h = GetPhysicalScreenSize() end
+  if (w == 1280 and h == 800) or (w == 800 and h == 1280) then return "deck" end
+  return "home"
+end
+
+-- Returns the list of /muster commands needed to match this device, possibly empty
+function Muster.AutoDeviceCommands()
+  local want = Muster.DetectDevice()
+  local pad = GetCVar("GamePadEnable") == "1"
+  local cmds = {}
+  if want == "deck" and not pad then cmds[#cmds + 1] = "mando" end
+  if want == "home" and pad then cmds[#cmds + 1] = "mando off" end
+  if _G.Bartender4 and DB().lastLayout and DB().lastLayout ~= want then cmds[#cmds + 1] = "ui " .. want end
+  return cmds, want
+end
+
+---------------------------------------------------------------------------
+-- New spells: what the profile would place now that is not on the bars yet
+---------------------------------------------------------------------------
+-- Only fills empty slots or replaces another rank of the same spell, never something you put there.
+function Muster.PendingUpdates()
+  local _, token = UnitClass("player")
+  local profile = Muster.classes[token or ""]
+  if not profile then return {} end
+  local H, list = Muster.Helpers(profile), {}
+  for page, buttons in pairs(Muster.GetBars(profile)) do
+    local first = Muster.FirstSlot(page)
+    for btn, what in pairs(buttons) do
+      local slot = first + btn - 1
+      local t, id = GetActionInfo(slot)
+      local p2 = what:sub(1, 2)
+      if p2 ~= "m:" and p2 ~= "i:" and p2 ~= "s:" and what ~= "-" and profile.spells[what] then
+        local best = H.Best(what)
+        if best and not (t == "spell" and id == best) then
+          local sameSpell = false
+          if t == "spell" then for _, r in ipairs(profile.spells[what]) do if r == id then sameSpell = true end end end
+          if not t or sameSpell then list[#list + 1] = { slot = slot, what = what, name = H.N(what) } end
+        end
+      elseif p2 == "m:" and not t then
+        local def = profile.macros and profile.macros[what:sub(3)]
+        if def and (def.always or H.Best(def.need)) then
+          list[#list + 1] = { slot = slot, what = what, name = what:sub(3) }
+        end
+      end
+    end
+  end
+  return list, profile
+end
+
+function Muster.ApplyUpdates(list, profile)
+  local names, seen = {}, {}
+  for _, u in ipairs(list) do
+    if Muster.PlaceWhat(profile, u.slot, u.what) and not seen[u.name] then
+      seen[u.name] = true; names[#names + 1] = u.name
+    end
+  end
+  ClearCursor()
+  if #names > 0 then Muster.Print(L.LEARN_PLACED:format(table.concat(names, ", "))) end
+end
+
+local function Names(list)
+  local names, seen = {}, {}
+  for _, u in ipairs(list) do if not seen[u.name] then seen[u.name] = true; names[#names + 1] = u.name end end
+  return table.concat(names, ", ")
+end
+
+StaticPopupDialogs["MUSTER_LEARN"] = {
+  text = "%s",
+  button1 = YES or "Yes",
+  button2 = NO or "No",
+  OnAccept = function(self, data)
+    if InCombatLockdown() then Muster.Print(L.COMBAT); return end
+    Muster.ApplyUpdates(data.list, data.profile)
+  end,
+  timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+}
+
+function Muster.CheckLearned()
+  if DB().learn == "off" or InCombatLockdown() then return end
+  local list, profile = Muster.PendingUpdates()
+  if #list == 0 then return end
+  if DB().learn == "auto" then
+    Muster.ApplyUpdates(list, profile)
+  else
+    local dlg = StaticPopup_Show("MUSTER_LEARN", L.LEARN_ASK:format(Names(list)))
+    if dlg then dlg.data = { list = list, profile = profile } end
+  end
+end
+
+---------------------------------------------------------------------------
+-- Bag macros: refresh "always" macros (bandage, potion...) when the bags change
+---------------------------------------------------------------------------
+function Muster.RefreshMacros()
+  if InCombatLockdown() then return end
+  local _, token = UnitClass("player")
+  local profile = Muster.classes[token or ""]
+  if not (profile and profile.macros) then return end
+  local H = Muster.Helpers(profile)
+  for name, def in pairs(profile.macros) do
+    local idx = GetMacroIndexByName(name)
+    if def.always and idx and idx > 0 then
+      local body = def.body(H)
+      local _, _, current = GetMacroInfo(idx)
+      if body and body ~= current then Muster.EnsureMacro(profile, H, name) end
+    end
+  end
+end
+
+---------------------------------------------------------------------------
+-- Sharing: the editor's changes as one line of text
+---------------------------------------------------------------------------
+local function Enc(s) return (s:gsub("[%%;=,\n]", function(c) return ("%%%02X"):format(c:byte()) end)) end
+local function Dec(s) return (s:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)) end
+
+function Muster.Export(token)
+  token = token or select(2, UnitClass("player"))
+  local parts = {}
+  for page, list in pairs(Muster.Overrides(token) or {}) do
+    for btn, what in pairs(list) do parts[#parts + 1] = Enc(tostring(page)) .. "," .. btn .. "=" .. Enc(what) end
+  end
+  table.sort(parts)
+  return "MUSTER1;" .. token .. ";" .. table.concat(parts, ";"), #parts
+end
+
+-- Returns the class token and how many changes were read, or nil and an error text
+function Muster.Import(text)
+  text = (text or ""):gsub("%s+", "")
+  local token, body = text:match("^MUSTER1;(%u+);(.*)$")
+  if not token then return nil, L.IMPORT_BAD end
+  local o, n = {}, 0
+  for item in body:gmatch("[^;]+") do
+    local page, btn, what = item:match("^([^,]+),(%d+)=(.+)$")
+    if not page then return nil, L.IMPORT_BAD end
+    page = Dec(page)
+    o[page] = o[page] or {}
+    o[page][tonumber(btn)] = Dec(what)
+    n = n + 1
+  end
+  MusterDB = MusterDB or {}
+  MusterDB.overrides = MusterDB.overrides or {}
+  MusterDB.overrides[token] = o
+  return token, n
+end
+
+---------------------------------------------------------------------------
+-- Events
+---------------------------------------------------------------------------
+local ev = CreateFrame("Frame")
+local pendingLearn, lastBags = false, 0
+
+local function Later(sec, fn) if C_Timer and C_Timer.After then C_Timer.After(sec, fn) else fn() end end
+
+local function OnWorld()
+  if DB().auto then
+    local cmds, want = Muster.AutoDeviceCommands()
+    if #cmds > 0 then
+      Muster.Print(L.AUTO_DEVICE:format(want == "deck" and "Steam Deck" or L.HOME))
+      for _, c in ipairs(cmds) do Muster.Run(c) end
+    end
+  end
+  Later(2, Muster.CheckLearned)
+end
+
+ev:RegisterEvent("PLAYER_LOGIN")
+pcall(ev.RegisterEvent, ev, "LEARNED_SPELL_IN_TAB")
+pcall(ev.RegisterEvent, ev, "LEARNED_SPELL_IN_SKILL_LINE")
+ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+ev:RegisterEvent("BAG_UPDATE_DELAYED")
+ev:RegisterEvent("DISPLAY_SIZE_CHANGED")
+ev:SetScript("OnEvent", function(_, event)
+  if event == "PLAYER_LOGIN" then
+    Later(5, OnWorld) -- give Bartender time to set up its bars
+  elseif event == "DISPLAY_SIZE_CHANGED" then
+    Later(1, OnWorld)
+  elseif event == "LEARNED_SPELL_IN_TAB" or event == "LEARNED_SPELL_IN_SKILL_LINE" then
+    if not pendingLearn then
+      pendingLearn = true
+      Later(1.5, function() pendingLearn = false; Muster.CheckLearned() end)
+    end
+  elseif event == "PLAYER_REGEN_ENABLED" then
+    Muster.RunQueued()
+  elseif event == "BAG_UPDATE_DELAYED" then
+    local now = GetTime()
+    if now - lastBags > 3 then lastBags = now; Later(0.5, Muster.RefreshMacros) end
+  end
+end)

@@ -63,18 +63,67 @@ commands.config = commands.options
 commands.panel = commands.options
 commands.minimap = function() if Muster.ToggleMinimap then Muster.ToggleMinimap() end end
 
+commands.deshacer = function() Muster.Undo() end
+commands.undo = commands.deshacer
+
+commands.auto = function(arg)
+  local db = Muster.DB()
+  if arg == "off" or arg == "no" then db.auto = false
+  elseif arg == "on" or arg == "si" or arg == "sí" then db.auto = true
+  else
+    local cmds, want = Muster.AutoDeviceCommands()
+    Muster.Print(L.AUTO_STATE:format(db.auto and L.UI_YES or L.UI_NO, want == "deck" and "Steam Deck" or L.HOME))
+    return
+  end
+  Muster.Print(L.AUTO_STATE:format(db.auto and L.UI_YES or L.UI_NO, Muster.DetectDevice() == "deck" and "Steam Deck" or L.HOME))
+end
+
+commands.aprender = function(arg)
+  local db = Muster.DB()
+  if arg == "auto" or arg == "ask" or arg == "off" then db.learn = arg end
+  Muster.Print(L.LEARN_STATE:format(L["MODE_" .. db.learn:upper()]))
+  if arg == "" then Muster.CheckLearned() end
+end
+commands.learn = commands.aprender
+
+-- Commands that change bars, keys or settings: undo can bring back what was there,
+-- and in combat they wait until it ends.
+local CHANGES = { [""] = true, ui = true, uideck = true, mando = true, gamepad = true, keys = true,
+  deshacer = true, undo = true }
+
+local queue = {}
+
+local function Dispatch(msg)
+  msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+  local cmd, arg = msg:match("^(%S*)%s*(.-)$")
+  local fn = commands[cmd] or commands.help
+  if CHANGES[cmd] and InCombatLockdown() then
+    queue[#queue + 1] = msg
+    Muster.Print(L.QUEUED)
+    return
+  end
+  local ok, err = pcall(function()
+    if CHANGES[cmd] and cmd ~= "deshacer" and cmd ~= "undo" then pcall(Muster.Snapshot) end
+    fn(arg or "")
+  end)
+  ClearCursor()
+  if not ok then Muster.Error(L.ERROR:format(tostring(err))) end
+end
+
+-- Runs a /muster command from code (buttons, automatic device) exactly like typing it
+function Muster.Run(msg) Dispatch(msg) end
+
+function Muster.RunQueued()
+  if #queue == 0 then return end
+  local list = queue
+  queue = {}
+  for _, msg in ipairs(list) do Dispatch(msg) end
+end
+
 SLASH_MUSTER1 = "/muster"
 SLASH_MUSTER2 = "/mu"
 SLASH_MUSTER3 = "/naga" -- old name, kept out of habit
 SlashCmdList.MUSTER = function(msg)
-  msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
-  local cmd, arg = msg:match("^(%S*)%s*(.-)$")
-  local fn = commands[cmd] or commands.help
   -- Runs a moment later, once the chat box has closed and cleared
-  local function Go()
-    local ok, err = pcall(fn, arg or "")
-    ClearCursor()
-    if not ok then Muster.Error(L.ERROR:format(tostring(err))) end
-  end
-  if C_Timer and C_Timer.After then C_Timer.After(0.1, Go) else Go() end
+  if C_Timer and C_Timer.After then C_Timer.After(0.1, function() Dispatch(msg) end) else Dispatch(msg) end
 end

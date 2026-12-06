@@ -78,15 +78,25 @@ local function EnsureMacro(profile, H, mname)
   return (idx and idx > 0) and idx or nil
 end
 
--- what: "key" = spell from profile.spells, "m:Name" = macro, "i:12345" = item
+-- what: "key" = spell from profile.spells, "m:Name" = macro, "i:12345" = item,
+-- "s:12345" = one exact spell ID (set with the in-game editor), "-" = leave empty
 local function Place(profile, H, slot, what, missing)
   ClearCursor()
-  if what:sub(1, 2) == "i:" then
+  if what == "-" then return end
+  if what:sub(1, 2) == "s:" then
+    local id = tonumber(what:sub(3))
+    if not (id and Known(id)) then missing[#missing + 1] = (id and SpellName(id)) or what; return end
+    PickupSpellID(id)
+  elseif what:sub(1, 2) == "i:" then
     local item = tonumber(what:sub(3))
     if (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(item) or GetItemCount(item)) == 0 then return end
     if C_Item and C_Item.PickupItem then C_Item.PickupItem(item) else PickupItem(item) end
   elseif what:sub(1, 2) == "m:" then
     local idx = EnsureMacro(profile, H, what:sub(3))
+    if not idx and not (profile.macros and profile.macros[what:sub(3)]) then
+      idx = GetMacroIndexByName(what:sub(3)) -- a macro of your own, set with the editor
+      if idx == 0 then idx = nil end
+    end
     if not idx then missing[#missing + 1] = what:sub(3); return end
     PickupMacro(idx)
   else
@@ -98,18 +108,57 @@ local function Place(profile, H, slot, what, missing)
   ClearCursor()
 end
 
+Muster.Helpers = Helpers
+Muster.EnsureMacro = EnsureMacro
+Muster.SpellName = SpellName
+Muster.Known = Known
+
+-- Changes made with the in-game editor, per class: MusterDB.overrides[token][page][button] = what
+function Muster.Overrides(token, create)
+  MusterDB = MusterDB or {}
+  MusterDB.overrides = MusterDB.overrides or {}
+  if create and not MusterDB.overrides[token] then MusterDB.overrides[token] = {} end
+  return MusterDB.overrides[token]
+end
+
+-- The profile's bars with the player's own changes on top
+function Muster.GetBars(profile)
+  local bars = {}
+  for page, list in pairs(profile.bars or {}) do
+    bars[page] = {}
+    for b, w in pairs(list) do bars[page][b] = w end
+  end
+  for page, list in pairs(Muster.Overrides(profile.token) or {}) do
+    local key = tonumber(page) or page
+    bars[key] = bars[key] or {}
+    for b, w in pairs(list) do bars[key][tonumber(b) or b] = w end
+  end
+  return bars
+end
+
+function Muster.FirstSlot(page) return Muster.PAGES[page] or tonumber(page) end
+
+-- Places one thing in one action slot. Returns true if something was placed.
+function Muster.PlaceWhat(profile, slot, what)
+  local missing = {}
+  PickupAction(slot); ClearCursor()
+  Place(profile, Helpers(profile), slot, what, missing)
+  return #missing == 0
+end
+
 -- Places the player's class profile on the bars. Returns the profile and the list of things not known yet.
 function Muster.ApplyClass(token)
   token = token or select(2, UnitClass("player"))
   local profile = Muster.classes[token or ""]
   if not profile then Muster.Print(L.NO_PROFILE:format(token or "?")); return nil end
   local H, missing = Helpers(profile), {}
-  for page in pairs(profile.bars) do
-    local first = Muster.PAGES[page] or page
+  local bars = Muster.GetBars(profile)
+  for page in pairs(bars) do
+    local first = Muster.FirstSlot(page)
     for i = 0, 11 do PickupAction(first + i); ClearCursor() end
   end
-  for page, list in pairs(profile.bars) do
-    local first = Muster.PAGES[page] or page
+  for page, list in pairs(bars) do
+    local first = Muster.FirstSlot(page)
     for btn, what in pairs(list) do Place(profile, H, first + btn - 1, what, missing) end
   end
   ClearCursor()
@@ -156,6 +205,7 @@ function Muster.BindDevice(name)
   SaveAllBindings()
   return dev, failed
 end
+Muster.SaveAllBindings = SaveAllBindings
 
 -- Turns WoW's gamepad mode off again (for example at home, after using the Steam Deck).
 -- The gamepad bindings stay; they do nothing without gamepad mode.
@@ -244,6 +294,8 @@ function Muster.ApplyLayout(name)
   if not _G.Bartender4 then Muster.Print(L.NO_BARTENDER); return end
   local done, n = {}, 0
   ApplyBars(layout, done)
+  MusterDB = MusterDB or {}
+  MusterDB.lastLayout = name
   for _ in pairs(done) do n = n + 1 end
   local msg = L.LAYOUT_DONE:format(name, n)
   if layout.clamp then
@@ -259,6 +311,9 @@ Muster.CHECK_FRAMES = { "PlayerFrame", "TargetFrame", "FocusFrame", "MinimapClus
   "ObjectiveTrackerFrame", "QuestWatchFrame", "BuffFrame", "CastingBarFrame", "PlayerCastingBarFrame",
   "MicroMenuContainer", "BagsBar", "MainStatusTrackingBarContainer", "Questie_BaseFrame", "RXPFrame",
   "TomTomCrazyArrow" }
+
+Muster.AllBars = AllBars
+Muster.SetPos = SetPos
 
 function Muster.Check()
   local W, H = UIParent:GetWidth(), UIParent:GetHeight()

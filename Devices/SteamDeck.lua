@@ -6,6 +6,9 @@ local Muster = _G.Muster
 
 Muster.RegisterDevice("deck", {
   title = "Steam Deck",
+  -- What to print on each of the 12 buttons in the options sheet (9-12 = back buttons via Steam Input)
+  labels = { "X", "Y", "B", "RB", "D^", "D>", "Dv", "D<", "L4", "R4", "L5", "R5" },
+  shiftLabel = "LT", altLabel = "RT",
   note = "DECK_NOTE", -- locale key printed after binding
   cvars = {
     GamePadEnable = "1",

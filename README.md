@@ -47,6 +47,9 @@ Muster places bars through [Bartender4](https://www.curseforge.com/wow/addons/ba
 - `/muster keys <device>`: binds any registered device.
 - `/muster list`: classes, devices and layouts available.
 - `/muster help`: this list in game.
+- `/muster deshacer` (or `undo`): puts bars, keys, gamepad settings and bar positions back as they were before the last change.
+- `/muster auto [on|off]`: detects the device on its own. A Steam Deck screen (1280x800) turns the gamepad on and uses the `deck` bars; any other screen turns it off and uses `home`.
+- `/muster aprender [ask|auto|off]` (or `learn`): what to do when you learn a new spell or rank: ask before placing it (default), place it on its own, or nothing. It only fills empty buttons or upgrades the same spell, never something you put there yourself.
 - `/muster options` (or `opciones`, `config`): opens the Muster panel in Options > AddOns.
 - `/muster minimap`: shows or hides the minimap button.
 
@@ -57,7 +60,20 @@ Everything above is also available without typing, which helps on the Steam Deck
 - **Minimap button**: left click opens the Muster options; right click opens a quick menu with every action; drag it to move it around the minimap.
 - **Options > AddOns > Muster**: the same actions as buttons, what Muster detects (class profile, Bartender4, gamepad mode) and a box to hide the minimap button.
 
+- **Options > AddOns > Muster > Buttons**: a sheet with what each of the 12 buttons does right now on every page (normal, stealth or stance, Shift, Alt), labelled with the Naga or Steam Deck button names. It is also the editor: drag a spell, macro or item onto a button to change it for your class (it stays when you run `/muster`), right click to put back the profile's choice. Changed buttons are marked with `*`.
+- **Options > AddOns > Muster > Share**: your button changes as one line of text, to copy and paste between players.
+
 Every button just runs the matching `/muster` command, so the commands keep working exactly as before.
+
+## Also automatic
+
+- Commands that change bars or keys wait until combat ends instead of failing.
+- Bandage and potion macros refresh when your bags change.
+- Before every change Muster keeps a copy, so `/muster deshacer` can bring it back.
+
+## Classes
+
+Rogue (tested), Warrior and Hunter (not tested in game yet: Classic spell IDs, Forever may differ). The warrior has one page per stance.
 
 ## How the 12 buttons work
 

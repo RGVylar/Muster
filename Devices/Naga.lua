@@ -5,6 +5,8 @@ local Muster = _G.Muster
 
 Muster.RegisterDevice("naga", {
   title = "Razer Naga 12",
+  -- What to print on each of the 12 buttons in the options sheet
+  labels = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=" },
   -- { key, button number 1-12 }. Shift- and Alt- versions go to the shift and alt pages.
   buttons = {
     {"1", 1}, {"2", 2}, {"3", 3}, {"4", 4}, {"5", 5}, {"6", 6},

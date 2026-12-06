@@ -3,7 +3,7 @@
 ## Notes: Sets up your way of playing on any device: abilities, keys and screen layout (/muster)
 ## Notes-esES: Deja tu forma de jugar montada en cualquier aparato: habilidades, teclas y pantalla (/muster)
 ## Author: RGVylar and contributors
-## Version: 2.2
+## Version: 3.0
 ## SavedVariables: MusterDB
 ## X-License: MIT
 ## X-Website: https://github.com/RGVylar/Muster
@@ -13,6 +13,8 @@ Core.lua
 
 # Classes (add yours here; Classes/_Template.lua is not loaded)
 Classes/Rogue.lua
+Classes/Warrior.lua
+Classes/Hunter.lua
 
 # Devices
 Devices/Naga.lua
@@ -21,5 +23,6 @@ Devices/SteamDeck.lua
 # Layouts
 Layouts/Default.lua
 
+Extras.lua
 Commands.lua
 UI.lua
