@@ -13,6 +13,9 @@ local ACTIONS = {
   { text = "UI_GAMEPAD",     cmd = "mando" },
   { text = "UI_GAMEPAD_OFF", cmd = "mando off" },
   { text = "UI_NAGA",        cmd = "keys naga" },
+  { text = "UI_GFX_DECK",    cmd = "graficos deck" },
+  { text = "UI_GFX_TV",      cmd = "graficos tv" },
+  { text = "UI_GFX_BEFORE",  cmd = "graficos antes" },
   { text = "UI_UNDO",        cmd = "deshacer" },
   { text = "UI_LIST",        cmd = "list" },
 }
