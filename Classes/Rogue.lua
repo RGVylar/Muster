@@ -31,11 +31,21 @@ Muster.RegisterClass("ROGUE", {
     exponer    = {8647, 8649, 8650, 11197, 11198},                   -- Expose Armor
     ganzua     = {1804},                                             -- Pick Lock
     trampas    = {2836},                                             -- Detect Traps
+    ceguera    = {2094},                                             -- Blind
+    -- Talents (they appear on your bars only once you take them)
+    hemorragia = {16511, 17347, 17348},                              -- Hemorrhage (Subtlety)
+    fantasmal  = {14278},                                            -- Ghostly Strike (Subtlety)
+    premedit   = {14183},                                            -- Premeditation (Subtlety)
+    preparacion= {14185},                                            -- Preparation (Subtlety)
   },
 
   -- Macros are created per character. body(H) builds the text with spell names in the client's language.
   macros = {
     ["N-Golpe"]     = { need = "siniestro", body = function(H) return "#showtooltip\n/startattack\n/cast " .. H.N("siniestro") end },
+    -- Main builder: Hemorrhage once you have the talent, Sinister Strike until then
+    ["N-Constructor"] = { need = "siniestro", body = function(H)
+        local key = H.Best("hemorragia") and "hemorragia" or "siniestro"
+        return "#showtooltip\n/startattack\n/cast " .. H.N(key) end },
     ["N-Gubia"]     = { need = "gubia",     body = function(H) return "#showtooltip\n/stopattack\n/cast " .. H.N("gubia") end },
     ["N-Esfumarse"] = { need = "esfumarse", body = function(H) return "#showtooltip\n/stopattack\n/cast " .. H.N("esfumarse") end },
     ["N-Aporrear"]  = { need = "aporrear",  body = function(H) return "#showtooltip " .. H.N("aporrear") .. "\n/cast [@mouseover,harm,nodead][harm,nodead] " .. H.N("aporrear") end },
@@ -63,6 +73,62 @@ Muster.RegisterClass("ROGUE", {
         if #parts == 0 then return nil end
         return "#showtooltip\n/cast " .. table.concat(parts, "; ") .. "\n/startattack"
       end },
+  },
+
+  -- Three ways to play. "nivel" is the class's bars as they are; the others only change some buttons.
+  defaultVariant = "nivel",
+  variants = {
+    nivel = {
+      name = "Subir de nivel / Leveling",
+      desc = "Golpe siniestro y Eviscerar en los botones fáciles; sirve sin talentos / Sinister Strike based, works without talents",
+    },
+    sutileza = {
+      name = "Sutileza / Subtlety",
+      desc = "Golpe desde sigilo: Hemorragia (o Siniestro), Puñalada, Golpe fantasmal; Premeditación y Ceguera a mano / Stealth openers and Hemorrhage",
+      bars = {
+        main = {
+          [1] = "m:N-Constructor", [2] = "eviscerar", [3] = "picadillo",
+          [4] = "punalada",        [5] = "ruptura",   [6] = "fantasmal",
+          [7] = "patada",          [8] = "m:N-Gubia", [9] = "ceguera",
+          [10] = "exponer",        [11] = "rinones",  [12] = "m:N-Distancia",
+        },
+        stealth = {
+          [1] = "m:N-Robar+Emb", [2] = "garrote",   [3] = "m:N-Bajo",
+          [4] = "premedit",      [5] = "m:N-Aporrear", [6] = "robar",
+          [7] = "patada",        [8] = "m:N-Gubia", [9] = "ceguera",
+          [10] = "preparacion",  [11] = "rinones",  [12] = "distraer",
+        },
+        shift = {
+          [1] = "sigilo",  [2] = "m:N-Esfumarse", [3] = "evasion",
+          [4] = "sprint",  [5] = "preparacion",   [6] = "distraer",
+          [7] = "trampas", [8] = "ganzua",
+        },
+      },
+    },
+    pvp = {
+      name = "JcJ / PvP",
+      desc = "Control primero: Riñones, Patada, Ceguera y Gubia en los botones fáciles; Esfumarse y Evasión a mano / Crowd control first",
+      bars = {
+        main = {
+          [1] = "m:N-Golpe",      [2] = "eviscerar",     [3] = "rinones",
+          [4] = "patada",         [5] = "ceguera",       [6] = "m:N-Gubia",
+          [7] = "picadillo",      [8] = "ruptura",       [9] = "m:N-Esfumarse",
+          [10] = "evasion",       [11] = "sprint",       [12] = "m:N-Distancia",
+        },
+        stealth = {
+          [1] = "m:N-Bajo",       [2] = "m:N-Aporrear",  [3] = "garrote",
+          [4] = "m:N-Robar+Emb",  [5] = "distraer",      [6] = "premedit",
+          [7] = "patada",         [8] = "ceguera",       [9] = "m:N-Gubia",
+          [10] = "evasion",       [11] = "sprint",       [12] = "preparacion",
+        },
+        shift = {
+          [1] = "sigilo",  [2] = "m:N-Esfumarse", [3] = "evasion",
+          [4] = "sprint",  [5] = "m:N-Aporrear",  [6] = "distraer",
+          [7] = "trampas", [8] = "ganzua",        [9] = "exponer",
+          [10] = "amago",
+        },
+      },
+    },
   },
 
   -- Button number (1-12) -> what goes there. "m:" = macro, "i:" = item, anything else = a key of spells.
