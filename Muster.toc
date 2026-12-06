@@ -1,0 +1,6 @@
+## Interface: 16001, 11509
+## Title: Muster
+## Notes: Deja tu forma de jugar montada en cualquier aparato: habilidades, teclas y pantalla (/muster)
+## Author: RGVylar y Claude
+## Version: 1.1
+Muster.lua
