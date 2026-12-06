@@ -304,6 +304,31 @@ local function ApplyBars(layout, done)
   end
 end
 
+-- Blizzard frames placed next to the bars (player and target health): frames = { { name, point,
+-- bar = { module, index }, rel, x, y } }. A layout with base gets the base's frames, its own win.
+local function CollectFrames(layout, out)
+  if layout.base and Muster.layouts[layout.base] then CollectFrames(Muster.layouts[layout.base], out) end
+  for _, f in ipairs(layout.frames or {}) do out[f.name] = f end
+end
+
+function Muster.ApplyFrames(name)
+  if (MusterDB and MusterDB.moveFrames == false) or InCombatLockdown() then return end
+  local layout = Muster.layouts[name or ""]
+  if not layout then return end
+  local list = {}
+  CollectFrames(layout, list)
+  for fname, f in pairs(list) do
+    local frame = _G[fname]
+    local anchor = f.bar and BarFrame(f.bar.module, f.bar.index)
+    if frame and anchor and anchor:IsShown() then
+      pcall(function()
+        frame:ClearAllPoints()
+        frame:SetPoint(f.point, anchor, f.rel, f.x or 0, f.y or 0)
+      end)
+    end
+  end
+end
+
 function Muster.ApplyLayout(name)
   local layout = Muster.layouts[name]
   if not layout then
@@ -323,6 +348,7 @@ function Muster.ApplyLayout(name)
     local moved = Clamp()
     if #moved > 0 then msg = msg .. " " .. L.MOVED:format(table.concat(moved, ", ")) end
   end
+  Muster.ApplyFrames(name)
   if layout.base then msg = msg .. " " .. L.BACK_HOME end
   Muster.Print(msg)
 end

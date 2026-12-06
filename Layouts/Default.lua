@@ -17,6 +17,11 @@ Muster.RegisterLayout("home", {
     { module = "StatusTrackingBar",     point = "BOTTOM", x = -596, y = 36, center = true }, -- top edge: it hangs below y
     { module = "BagBar",                point = "BOTTOMRIGHT", x = -235, y = 40, scale = 0.7 },
   },
+  -- Your health beside the Shift block and the target's beside the Alt block, never under them
+  frames = {
+    { name = "PlayerFrame", point = "TOPRIGHT", bar = { module = "ActionBars", index = 5 }, rel = "TOPLEFT",  x = -10, y = 0 },
+    { name = "TargetFrame", point = "TOPLEFT",  bar = { module = "ActionBars", index = 6 }, rel = "TOPRIGHT", x = 10,  y = 0 },
+  },
   clamp = true,
 })
 
@@ -34,6 +39,11 @@ Muster.RegisterLayout("deck", {
       shape = "deck", paging = { shift = 5, alt = 6 }, center = true },
     { module = "ActionBars", index = 5, point = "BOTTOM", x = -262, y = 215, hidden = true }, -- LT layer
     { module = "ActionBars", index = 6, point = "BOTTOM", x = 120,  y = 215, hidden = true }, -- RT layer
+  },
+  -- The LT and RT bars are hidden here, so the health frames go beside the drawn gamepad
+  frames = {
+    { name = "PlayerFrame", point = "TOPRIGHT", bar = { module = "ActionBars", index = 1 }, rel = "TOPLEFT",  x = -10, y = 0 },
+    { name = "TargetFrame", point = "TOPLEFT",  bar = { module = "ActionBars", index = 1 }, rel = "TOPRIGHT", x = 10,  y = 0 },
   },
   clamp = true,
 })

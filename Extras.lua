@@ -287,6 +287,8 @@ local function Later(sec, fn) if C_Timer and C_Timer.After then C_Timer.After(se
 
 local function OnWorld()
   if not DB().used then return end
+  -- WoW's Edit Mode puts the health frames back where it saved them at login: place them again
+  if DB().lastLayout then Muster.ApplyFrames(DB().lastLayout) end
   if DB().auto then
     local cmds, want = Muster.AutoDeviceCommands()
     if #cmds > 0 then

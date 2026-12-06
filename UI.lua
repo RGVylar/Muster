@@ -196,7 +196,13 @@ do
     prevR = r
   end
 
-  local hide = Check(panel, L.UI_HIDE_BTN, radios.ask, -4, -8)
+  local frames = Check(panel, L.UI_FRAMES, radios.ask, -4, -8)
+  frames:SetScript("OnClick", function(self)
+    DB().moveFrames = self:GetChecked() and true or false
+    if DB().moveFrames and DB().lastLayout then Muster.ApplyFrames(DB().lastLayout) end
+  end)
+
+  local hide = Check(panel, L.UI_HIDE_BTN, frames, 0, 0)
   hide:SetScript("OnClick", function(self) Muster.SetMinimapHidden(self:GetChecked()) end)
   panel.hide = hide
 
@@ -210,6 +216,7 @@ do
     refreshStatus()
     auto:SetChecked(DB().auto)
     hide:SetChecked(DB().minimap.hide)
+    frames:SetChecked(DB().moveFrames ~= false)
     ShowLearn()
     checkText:SetText("")
     profiles:SetText(L.LIST:format(table.concat(Muster.Sorted(Muster.classes), ", "),
