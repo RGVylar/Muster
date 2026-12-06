@@ -11,7 +11,9 @@ local Muster = _G.Muster
 
 Muster.RegisterLayout("home", {
   bars = {
-    { module = "ActionBars", index = 1, point = "BOTTOM", x = -71,  y = 215, scale = 1, rows = 4 }, -- 3x4 Naga block
+    -- paging: Shift and Alt do not change the centre block at home (they use the side blocks)
+    { module = "ActionBars", index = 1, point = "BOTTOM", x = -71,  y = 215, scale = 1, rows = 4,
+      paging = { shift = 0, alt = 0 } }, -- 3x4 Naga block
     { module = "ActionBars", index = 5, point = "BOTTOM", x = -262, y = 215, scale = 1, rows = 4 }, -- Shift layer, left
     { module = "ActionBars", index = 6, point = "BOTTOM", x = 120,  y = 215, scale = 1, rows = 4 }, -- Alt layer, right
     { module = "StatusTrackingBar",     point = "BOTTOM", x = -596, y = 36, center = true }, -- top edge: it hangs below y
@@ -19,8 +21,8 @@ Muster.RegisterLayout("home", {
   },
   -- Your health beside the Shift block and the target's beside the Alt block, never under them
   frames = {
-    { name = "PlayerFrame", point = "TOPRIGHT", bar = { module = "ActionBars", index = 5 }, rel = "TOPLEFT",  x = -10, y = 0 },
-    { name = "TargetFrame", point = "TOPLEFT",  bar = { module = "ActionBars", index = 6 }, rel = "TOPRIGHT", x = 10,  y = 0 },
+    { name = "PlayerFrame", point = "TOPRIGHT", bar = { module = "ActionBars", index = 5, button = 1 }, rel = "TOPLEFT",  x = -10, y = 0 },
+    { name = "TargetFrame", point = "TOPLEFT",  bar = { module = "ActionBars", index = 6, button = 3 }, rel = "TOPRIGHT", x = 10,  y = 0 },
   },
   clamp = true,
 })

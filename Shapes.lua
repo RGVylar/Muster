@@ -65,14 +65,20 @@ local function SetPaging(bar, index, paging)
   if not (bar.config and bar.config.states and bar.SetStateOption) then return end
   local saved, key = Before(index)
   local s = bar.config.states
+  saved[key] = saved[key] or {}
   if paging then
-    if not saved[key] then saved[key] = { enabled = s.enabled, shift = s.shift, alt = s.alt } end
+    -- Keep the bar's own paging once (the visibility code may have created this entry already)
+    if saved[key].pagingSaved == nil then
+      saved[key].pagingSaved = true
+      saved[key].enabled, saved[key].shift, saved[key].alt = s.enabled, s.shift, s.alt
+    end
     s.enabled = true
     s.shift, s.alt = paging.shift or 0, paging.alt or 0
     bar:UpdateStates()
-  elseif saved[key] and saved[key].enabled ~= nil then
-    s.enabled, s.shift, s.alt = saved[key].enabled, saved[key].shift or 0, saved[key].alt or 0
-    saved[key].enabled, saved[key].shift, saved[key].alt = nil, nil, nil
+  elseif saved[key].pagingSaved then
+    if saved[key].enabled ~= nil then s.enabled = saved[key].enabled end
+    s.shift, s.alt = saved[key].shift or 0, saved[key].alt or 0
+    saved[key].pagingSaved, saved[key].enabled, saved[key].shift, saved[key].alt = nil, nil, nil, nil
     bar:UpdateStates()
   end
 end

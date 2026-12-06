@@ -349,6 +349,10 @@ function Muster.ApplyFrames(name)
   for fname, f in pairs(list) do
     local frame = _G[fname]
     local anchor = f.bar and BarFrame(f.bar.module, f.bar.index)
+    -- Anchor to one of the bar's buttons when asked: a Bartender bar frame can be wider than its buttons
+    if anchor and f.bar.button and anchor.buttons and anchor.buttons[f.bar.button] then
+      anchor = anchor.buttons[f.bar.button]
+    end
     if frame and anchor and anchor:IsShown() then
       pcall(function()
         frame:ClearAllPoints()

@@ -3,7 +3,7 @@
 ## Notes: Sets up your way of playing on any device: abilities, keys and screen layout (/muster)
 ## Notes-esES: Deja tu forma de jugar montada en cualquier aparato: habilidades, teclas y pantalla (/muster)
 ## Author: RGVylar and contributors
-## Version: 3.14
+## Version: 3.15
 ## IconTexture: Interface\AddOns\Muster\Media\Icon
 ## SavedVariables: MusterDB
 ## X-License: MIT
