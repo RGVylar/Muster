@@ -66,6 +66,11 @@ commands.minimap = function() if Muster.ToggleMinimap then Muster.ToggleMinimap(
 commands.reload = function() ReloadUI() end
 commands.recargar = commands.reload
 
+commands.capturar = function()
+  if Muster.ShowCapture then Muster.ShowCapture() else print(Muster.Capture()) end
+end
+commands.capture = commands.capturar
+
 commands.deshacer = function() Muster.Undo() end
 commands.undo = commands.deshacer
 
@@ -109,6 +114,7 @@ local function Dispatch(msg)
     return
   end
   local ok, err = pcall(function()
+    if CHANGES[cmd] then Muster.DB().used = true end
     if CHANGES[cmd] and cmd ~= "deshacer" and cmd ~= "undo" then pcall(Muster.Snapshot) end
     fn(arg or "")
   end)

@@ -66,6 +66,12 @@ Everything above is also available without typing, which helps on the Steam Deck
 
 Every button just runs the matching `/muster` command, so the commands keep working exactly as before.
 
+## Make a profile for your class
+
+Install Muster and type `/muster capture` (or Options > Muster > Share > Capture my current bars). It reads the abilities, macros and keys on your bars and writes them as text; it changes nothing. Send that text to the Muster maintainer and it becomes a profile for your class.
+
+Muster does nothing on its own (device detection, placing new spells) until you have used one of its commands once, so installing it just to capture is safe.
+
 ## Also automatic
 
 - Button hotkeys stay short: with gamepad mode on they show the gamepad key (`X`, `LT+X`, `RT+D^`, and `L4`-`R5` for the Deck back buttons); with it off, the keyboard or Naga key.

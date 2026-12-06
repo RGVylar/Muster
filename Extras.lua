@@ -5,6 +5,9 @@ local L = Muster.L
 
 local function DB()
   MusterDB = MusterDB or {}
+  -- Muster only acts on its own (device detection, new spells) once you have used it.
+  -- Older installs already set something up, so they count as used.
+  if MusterDB.used == nil and (MusterDB.lastLayout or MusterDB.undo or MusterDB.overrides) then MusterDB.used = true end
   if MusterDB.auto == nil then MusterDB.auto = true end
   MusterDB.learn = MusterDB.learn or "ask" -- "ask", "auto" or "off"
   return MusterDB
@@ -166,7 +169,7 @@ StaticPopupDialogs["MUSTER_LEARN"] = {
 }
 
 function Muster.CheckLearned()
-  if DB().learn == "off" or InCombatLockdown() then return end
+  if not DB().used or DB().learn == "off" or InCombatLockdown() then return end
   local list, profile = Muster.PendingUpdates()
   if #list == 0 then return end
   if DB().learn == "auto" then
@@ -233,6 +236,48 @@ function Muster.Import(text)
 end
 
 ---------------------------------------------------------------------------
+-- Capture: a picture of the bars, macros and keys you use now, to turn into a new class profile.
+-- It only reads; it changes nothing.
+---------------------------------------------------------------------------
+local CAPTURE_SLOTS = {}
+for i = 1, 12 do CAPTURE_SLOTS[#CAPTURE_SLOTS + 1] = i end
+for i = 49, 120 do CAPTURE_SLOTS[#CAPTURE_SLOTS + 1] = i end
+
+local CAPTURE_BINDINGS = { "ACTIONBUTTON", "MULTIACTIONBAR1BUTTON", "MULTIACTIONBAR2BUTTON" }
+
+function Muster.Capture()
+  local _, token = UnitClass("player")
+  local parts = { "MUSTERCAP1", token or "?", GetLocale and GetLocale() or "?" }
+  local macros = {}
+  for _, slot in ipairs(CAPTURE_SLOTS) do
+    local t, id = GetActionInfo(slot)
+    if t == "spell" and id then
+      parts[#parts + 1] = "a" .. slot .. "=s:" .. id
+    elseif t == "item" and id then
+      parts[#parts + 1] = "a" .. slot .. "=i:" .. id
+    elseif t == "macro" then
+      local name = GetActionText(slot)
+      if name then
+        parts[#parts + 1] = "a" .. slot .. "=m:" .. Enc(name)
+        local idx = GetMacroIndexByName(name)
+        if idx and idx > 0 then macros[name] = select(3, GetMacroInfo(idx)) end
+      end
+    end
+  end
+  for name, body in pairs(macros) do parts[#parts + 1] = "M" .. Enc(name) .. "=" .. Enc(body or "") end
+  for _, prefix in ipairs(CAPTURE_BINDINGS) do
+    for i = 1, 12 do
+      local keys = { GetBindingKey(prefix .. i) }
+      if #keys > 0 then
+        for k = 1, #keys do keys[k] = Enc(keys[k]) end
+        parts[#parts + 1] = "k" .. prefix .. i .. "=" .. table.concat(keys, ",")
+      end
+    end
+  end
+  return table.concat(parts, ";")
+end
+
+---------------------------------------------------------------------------
 -- Events
 ---------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
@@ -241,6 +286,7 @@ local pendingLearn, lastBags = false, 0
 local function Later(sec, fn) if C_Timer and C_Timer.After then C_Timer.After(sec, fn) else fn() end end
 
 local function OnWorld()
+  if not DB().used then return end
   if DB().auto then
     local cmds, want = Muster.AutoDeviceCommands()
     if #cmds > 0 then

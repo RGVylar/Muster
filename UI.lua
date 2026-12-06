@@ -507,6 +507,31 @@ do
     box:HighlightText()
   end)
 
+  local cap = CreateFrame("Button", nil, share, "UIPanelButtonTemplate")
+  cap:SetSize(220, 22)
+  cap:SetPoint("TOPLEFT", exp, "BOTTOMLEFT", 0, -24)
+  cap:SetText(L.UI_CAPTURE)
+  local capHelp = share:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  capHelp:SetPoint("TOPLEFT", cap, "BOTTOMLEFT", 0, -6)
+  capHelp:SetPoint("RIGHT", share, "RIGHT", -16, 0)
+  capHelp:SetJustifyH("LEFT")
+  capHelp:SetText(L.UI_CAPTURE_HELP)
+  local function ShowCapture()
+    box:SetText(Muster.Capture())
+    box:SetFocus()
+    box:HighlightText()
+    Muster.Print(L.CAPTURE_DONE)
+  end
+  cap:SetScript("OnClick", ShowCapture)
+  function Muster.ShowCapture()
+    if Settings and Settings.OpenToCategory and share.musterCategory then
+      Settings.OpenToCategory(share.musterCategory:GetID())
+    else
+      Muster.OpenOptions()
+    end
+    C_Timer.After(0.2, ShowCapture)
+  end
+
   local imp = CreateFrame("Button", nil, share, "UIPanelButtonTemplate")
   imp:SetSize(140, 22)
   imp:SetPoint("LEFT", exp, "RIGHT", 8, 0)
@@ -525,7 +550,7 @@ local function RegisterPanels()
     category = Settings.RegisterCanvasLayoutCategory(panel, "Muster")
     if Settings.RegisterCanvasLayoutSubcategory then
       Settings.RegisterCanvasLayoutSubcategory(category, sheet, L.UI_SHEET)
-      Settings.RegisterCanvasLayoutSubcategory(category, share, L.UI_SHARE)
+      share.musterCategory = Settings.RegisterCanvasLayoutSubcategory(category, share, L.UI_SHARE)
     end
     Settings.RegisterAddOnCategory(category)
   elseif InterfaceOptions_AddCategory then
