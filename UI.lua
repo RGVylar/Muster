@@ -1,24 +1,8 @@
--- Muster UI: a minimap button (left click: options, right click: quick menu), a quick menu and
+-- Muster UI: a minimap button (left click: options, right click: a quick menu that fits the device) and
 -- three panels in Options > AddOns: Muster (actions and settings), Buttons (sheet and editor) and Share.
 -- Every action button just runs a /muster command, so the UI and the commands always do the same thing.
 local Muster = _G.Muster
 local L = Muster.L
-
--- What the menu and the panel offer, in order. cmd is what you would type after /muster.
-local ACTIONS = {
-  { text = "UI_PLACE",       cmd = "" },
-  { text = "UI_HOME",        cmd = "ui home" },
-  { text = "UI_DECK",        cmd = "ui deck" },
-  { text = "UI_CHECK",       cmd = "check" },
-  { text = "UI_GAMEPAD",     cmd = "mando" },
-  { text = "UI_GAMEPAD_OFF", cmd = "mando off" },
-  { text = "UI_NAGA",        cmd = "keys naga" },
-  { text = "UI_GFX_DECK",    cmd = "graficos deck" },
-  { text = "UI_GFX_TV",      cmd = "graficos tv" },
-  { text = "UI_GFX_BEFORE",  cmd = "graficos antes" },
-  { text = "UI_UNDO",        cmd = "deshacer" },
-  { text = "UI_LIST",        cmd = "list" },
-}
 
 local function Run(cmd) Muster.Run(cmd) end
 
@@ -63,64 +47,172 @@ local function Check(parent, text, anchor, x, y)
 end
 
 ---------------------------------------------------------------------------
--- Main panel: actions and settings
+-- Main panel: what Muster detects, the everyday actions first, then grouped sections and settings.
+-- Every button runs a /muster command; its tooltip shows which one, so the commands stay easy to learn.
 ---------------------------------------------------------------------------
 local panel = CreateFrame("Frame")
 panel.name = "Muster"
 local category
 
-do
-  local sub = Title(panel, "Muster", L.UI_SUBTITLE)
-  local status = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-  status:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -12)
-  status:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
-  status:SetJustifyH("LEFT")
+local function DeviceText()
+  return Muster.DetectDevice() == "deck" and L.UI_DEV_DECK or L.UI_DEV_HOME
+end
 
-  local prev
-  for _, a in ipairs(ACTIONS) do
-    local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    b:SetSize(300, 24)
-    if prev then b:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -6)
-    else b:SetPoint("TOPLEFT", status, "BOTTOMLEFT", 0, -16) end
-    b:SetText(L[a.text])
-    local cmd = a.cmd
+local function FullStatus()
+  return L.UI_DETECTED:format(DeviceText()) .. "  |  " .. StatusText()
+end
+
+-- Runs Muster.Check and returns what it printed, without the chat
+local function CheckLines()
+  local lines, oldPrint = {}, print
+  print = function(...)
+    local parts = {}
+    for i = 1, select("#", ...) do parts[#parts + 1] = tostring((select(i, ...))) end
+    lines[#lines + 1] = table.concat(parts, " ")
+  end
+  local ok = pcall(Muster.Check)
+  print = oldPrint
+  if not ok then return "" end
+  return table.concat(lines, "\n"):gsub("|cff%x%x%x%x%x%x", ""):gsub("|r", "")
+end
+
+local function Section(parent, text, anchor, y)
+  local h = parent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+  h:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, y or -18)
+  h:SetText(text)
+  local line = parent:CreateTexture(nil, "ARTWORK")
+  line:SetColorTexture(1, 0.82, 0, 0.25)
+  line:SetHeight(1)
+  line:SetPoint("LEFT", h, "RIGHT", 8, 0)
+  line:SetPoint("RIGHT", parent, "RIGHT", -16, 0)
+  return h
+end
+
+local refreshStatus
+
+-- A row of buttons: { {text, cmd}, ... }. Returns the first button (to anchor what comes next).
+local function Row(parent, anchor, items, width, height, y)
+  local first, prev
+  for _, it in ipairs(items) do
+    local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    b:SetSize(width, height or 24)
+    if prev then b:SetPoint("LEFT", prev, "RIGHT", 8, 0)
+    else b:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, y or -8) end
+    b:SetText(it[1])
+    local cmd, after = it[2], it[3]
     b:SetScript("OnClick", function()
       Run(cmd)
-      C_Timer.After(0.3, function() status:SetText(StatusText()) end)
+      if after then after() end
+      C_Timer.After(0.3, function() if refreshStatus then refreshStatus() end end)
     end)
-    local hint = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-    hint:SetPoint("LEFT", b, "RIGHT", 10, 0)
-    hint:SetText("/muster " .. cmd)
+    b:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:AddLine("/muster " .. cmd, 1, 1, 1)
+      GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    first = first or b
     prev = b
   end
+  return first
+end
 
-  local auto = Check(panel, L.UI_AUTO, prev, -2, -16)
+do
+  local sub = Title(panel, "Muster", L.UI_SUBTITLE)
+  local status = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+  status:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -10)
+  status:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
+  status:SetJustifyH("LEFT")
+  refreshStatus = function() status:SetText(FullStatus()) end
+
+  -- Everyday actions, big
+  local main = Row(panel, status, {
+    { L.UI_PLACE_ALL, "" },
+    { L.UI_UNDO, "deshacer" },
+  }, 230, 30, -14)
+
+  -- Screen
+  local checkText
+  local hScreen = Section(panel, L.UI_SEC_SCREEN, main, -20)
+  local screen = Row(panel, hScreen, {
+    { L.UI_DEV_HOME_SHORT, "ui home" },
+    { L.UI_DEV_DECK, "ui deck" },
+  }, 150)
+  local checkBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+  checkBtn:SetSize(150, 24)
+  checkBtn:SetPoint("LEFT", screen, "RIGHT", 2 * (150 + 8) - 150, 0)
+  checkBtn:SetText(L.UI_CHECK_SHORT)
+  checkBtn:SetScript("OnClick", function() checkText:SetText(CheckLines()) end)
+  checkBtn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine("/muster check", 1, 1, 1); GameTooltip:Show()
+  end)
+  checkBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  checkText = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  checkText:SetPoint("TOPLEFT", screen, "BOTTOMLEFT", 0, -6)
+  checkText:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
+  checkText:SetJustifyH("LEFT")
+  checkText:SetText("")
+
+  -- Gamepad
+  local hPad = Section(panel, L.UI_SEC_PAD, checkText, -14)
+  local pad = Row(panel, hPad, {
+    { L.UI_PAD_ON, "mando" },
+    { L.UI_PAD_OFF, "mando off" },
+    { L.UI_NAGA, "keys naga" },
+  }, 150)
+
+  -- Graphics
+  local hGfx = Section(panel, L.UI_SEC_GFX, pad, -18)
+  local gfx = Row(panel, hGfx, {
+    { L.UI_DEV_DECK, "graficos deck" },
+    { L.UI_GFX_TV_SHORT, "graficos tv" },
+    { L.UI_GFX_BEFORE_SHORT, "graficos antes" },
+  }, 150)
+
+  -- Settings
+  local hSet = Section(panel, L.UI_SEC_SETTINGS, gfx, -18)
+  local auto = Check(panel, L.UI_AUTO, hSet, -2, -4)
   auto:SetScript("OnClick", function(self) DB().auto = self:GetChecked() and true or false end)
 
   local learnLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-  learnLabel:SetPoint("TOPLEFT", auto, "BOTTOMLEFT", 4, -12)
+  learnLabel:SetPoint("TOPLEFT", auto, "BOTTOMLEFT", 4, -6)
   learnLabel:SetText(L.UI_LEARN)
-  local learn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-  learn:SetSize(260, 22)
-  learn:SetPoint("LEFT", learnLabel, "RIGHT", 8, 0)
-  local MODES = { "ask", "auto", "off" }
-  local function ShowLearn() learn:SetText(L["MODE_" .. DB().learn:upper()]) end
-  learn:SetScript("OnClick", function()
-    local cur = 1
-    for i, m in ipairs(MODES) do if m == DB().learn then cur = i end end
-    DB().learn = MODES[cur % #MODES + 1]
-    ShowLearn()
-  end)
+  local radios, prevR = {}, nil
+  local function ShowLearn() for m, r in pairs(radios) do r:SetChecked(DB().learn == m) end end
+  for _, m in ipairs({ "ask", "auto", "off" }) do
+    local r = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
+    if prevR then r:SetPoint("LEFT", prevR.label, "RIGHT", 16, 0)
+    else r:SetPoint("TOPLEFT", learnLabel, "BOTTOMLEFT", 0, -6) end
+    local label = r.text or r.Text
+    if type(label) ~= "table" then
+      label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+      label:SetPoint("LEFT", r, "RIGHT", 4, 0)
+    end
+    label:SetText(L["MODE_" .. m:upper()])
+    r.label = label
+    r:SetScript("OnClick", function() DB().learn = m; ShowLearn() end)
+    radios[m] = r
+    prevR = r
+  end
 
-  local hide = Check(panel, L.UI_HIDE_BTN, learnLabel, -4, -12)
+  local hide = Check(panel, L.UI_HIDE_BTN, radios.ask, -4, -8)
   hide:SetScript("OnClick", function(self) Muster.SetMinimapHidden(self:GetChecked()) end)
   panel.hide = hide
 
+  -- What is installed
+  local profiles = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+  profiles:SetPoint("TOPLEFT", hide, "BOTTOMLEFT", 4, -12)
+  profiles:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
+  profiles:SetJustifyH("LEFT")
+
   panel:SetScript("OnShow", function()
-    status:SetText(StatusText())
+    refreshStatus()
     auto:SetChecked(DB().auto)
     hide:SetChecked(DB().minimap.hide)
     ShowLearn()
+    checkText:SetText("")
+    profiles:SetText(L.LIST:format(table.concat(Muster.Sorted(Muster.classes), ", "),
+      table.concat(Muster.Sorted(Muster.devices), ", "), table.concat(Muster.Sorted(Muster.layouts), ", ")))
   end)
 end
 
@@ -452,7 +544,7 @@ function Muster.OpenOptions()
 end
 
 ---------------------------------------------------------------------------
--- Small menu (right click on the minimap button)
+-- Quick menu (right click on the minimap button): only what fits where you are playing
 ---------------------------------------------------------------------------
 local menu = CreateFrame("Frame", "MusterMenu", UIParent, BACKDROP)
 menu:SetFrameStrata("DIALOG")
@@ -469,32 +561,53 @@ if menu.SetBackdrop then
 end
 tinsert(UISpecialFrames, "MusterMenu") -- Escape closes it
 
-do
-  local items = {}
-  for _, a in ipairs(ACTIONS) do items[#items + 1] = { text = L[a.text], cmd = a.cmd } end
-  items[#items + 1] = { text = L.UI_OPTIONS, fn = function() Muster.OpenOptions() end }
+local menuTitle = menu:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+menuTitle:SetPoint("TOPLEFT", 10, -10)
+local menuButtons = {}
 
-  local title = menu:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-  title:SetPoint("TOPLEFT", 10, -10)
-  title:SetText("Muster")
+local function MenuItems()
+  local items = {
+    { L.UI_PLACE_ALL, "" },
+    { L.UI_UNDO, "deshacer" },
+  }
+  if Muster.DetectDevice() == "deck" then
+    items[#items + 1] = { L.UI_GFX_DECK, "graficos deck" }
+    items[#items + 1] = { L.UI_GFX_TV, "graficos tv" }
+  else
+    items[#items + 1] = { L.UI_CHECK, "check" }
+  end
+  items[#items + 1] = { L.UI_OPTIONS, nil, function() Muster.OpenOptions() end }
+  return items
+end
 
-  local prev = title
-  for _, it in ipairs(items) do
-    local b = CreateFrame("Button", nil, menu, "UIPanelButtonTemplate")
-    b:SetSize(260, 22)
-    b:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == title and -6 or -4)
-    b:SetText(it.text)
+local function BuildMenu()
+  menuTitle:SetText("Muster - " .. DeviceText())
+  local items = MenuItems()
+  local prev = menuTitle
+  for i, it in ipairs(items) do
+    local b = menuButtons[i]
+    if not b then
+      b = CreateFrame("Button", nil, menu, "UIPanelButtonTemplate")
+      b:SetSize(260, 22)
+      menuButtons[i] = b
+    end
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == menuTitle and -6 or -4)
+    b:SetText(it[1])
     b:SetScript("OnClick", function()
       menu:Hide()
-      if it.fn then it.fn() else Run(it.cmd) end
+      if it[3] then it[3]() else Run(it[2]) end
     end)
+    b:Show()
     prev = b
   end
+  for i = #items + 1, #menuButtons do menuButtons[i]:Hide() end
   menu:SetSize(280, 10 + 16 + 6 + #items * 26 + 10)
 end
 
 local function ToggleMenu(anchor)
   if menu:IsShown() then menu:Hide(); return end
+  BuildMenu()
   menu:ClearAllPoints()
   menu:SetPoint("TOPRIGHT", anchor, "BOTTOMLEFT", 0, 0)
   menu:Show()
