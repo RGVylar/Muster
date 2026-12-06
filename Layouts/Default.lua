@@ -5,6 +5,7 @@
 -- clamp = true moves anything that falls off screen back inside afterwards.
 -- center = true on a bar measures it after placing it and centres it horizontally on the screen.
 -- rows = n sets how many rows of buttons an action bar has (12 buttons: 4 rows = 3 wide, 3 rows = 4 wide).
+-- shape, paging and hidden: see Shapes.lua.
 -- x and y count in the bar's own scale: a bar at scale 0.8 needs x / 0.8 and y / 0.8 to land at x, y.
 local Muster = _G.Muster
 
@@ -19,15 +20,20 @@ Muster.RegisterLayout("home", {
   clamp = true,
 })
 
--- Steam Deck and gamepad play: a grid 4 wide and 3 high, one row per group of Deck buttons:
---   X  Y  B  RB  /  D^ D> Dv D<  /  L4 R4 L5 R5
--- The LT bar (left) and RT bar (right) the same at 80 %, close beside it. The XP bar stays centred.
+-- Steam Deck: one gamepad drawn on screen, like the Naga grid at home (Shapes.lua):
+--      D^             Y  RB
+--   D<    D>       X     B
+--      Dv
+--   L4 L5          R5 R4
+-- Holding LT (Shift) or RT (Alt) switches it to that layer's abilities, so the LT and RT bars
+-- are hidden; their keys still work. /muster ui (home) brings back the three Naga grids.
 Muster.RegisterLayout("deck", {
   base = "home",
   bars = {
-    { module = "ActionBars", index = 1, point = "BOTTOM", x = -78,  y = 215, scale = 1,   rows = 3, center = true },
-    { module = "ActionBars", index = 5, point = "BOTTOM", x = -266, y = 269, scale = 0.8, rows = 3 }, -- LT
-    { module = "ActionBars", index = 6, point = "BOTTOM", x = 110,  y = 269, scale = 0.8, rows = 3 }, -- RT
+    { module = "ActionBars", index = 1, point = "BOTTOM", x = -133, y = 215, scale = 1,
+      shape = "deck", paging = { shift = 5, alt = 6 }, center = true },
+    { module = "ActionBars", index = 5, point = "BOTTOM", x = -262, y = 215, hidden = true }, -- LT layer
+    { module = "ActionBars", index = 6, point = "BOTTOM", x = 120,  y = 215, hidden = true }, -- RT layer
   },
   clamp = true,
 })

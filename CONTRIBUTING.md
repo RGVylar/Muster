@@ -41,6 +41,10 @@ Add it to `Muster.toc` under `# Devices`. Players bind it with `/muster keys <na
 
 Layouts live in `Layouts/`. A layout can start from another with `base = "home"` and change only some bars. Set `clamp = true` to pull anything off screen back inside. Use `/muster check` to see what falls off screen at a given resolution.
 
+## Draw a device on screen
+
+`Shapes.lua` lays a bar's 12 buttons out like the device that presses them: button number -> `{ column, row }`. A layout bar uses it with `shape = "name"`; `paging = { shift = 5, alt = 6 }` makes one bar show each layer while its modifier is held, and `hidden = true` hides a bar whose keys should still work. `deck` draws the Steam Deck; a shape for another gamepad or mouse is welcome.
+
 ## Texts
 
 In-game texts are in `Locales.lua`. Add a language by copying the `enUS` table and translating the values. Missing texts fall back to English.

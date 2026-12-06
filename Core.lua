@@ -312,6 +312,8 @@ function Muster.ApplyLayout(name)
   end
   if not _G.Bartender4 then Muster.Print(L.NO_BARTENDER); return end
   local done, n = {}, 0
+  -- Shape, paging and visibility first, so that centring measures the bars as they will look
+  if Muster.ApplyBarLooks then Muster.ApplyBarLooks(layout) end
   ApplyBars(layout, done)
   MusterDB = MusterDB or {}
   MusterDB.lastLayout = name

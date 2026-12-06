@@ -1,0 +1,133 @@
+-- The device drawn on screen, like the Naga's 3x4 grid at home.
+-- shape = "deck" lays out a bar's 12 buttons like the Steam Deck: d-pad on the left, X Y B and RB
+-- on the right, the back buttons underneath. A layout bar can also take:
+--   paging = { shift = 5, alt = 6 }: while Shift (LT) or Alt (RT) is held, the bar shows that bar's
+--            page, so one gamepad on screen shows each layer as you hold its trigger.
+--   hidden = true: the bar is not drawn (its keys still work; bindings click hidden buttons too).
+-- Muster keeps each bar's own paging and visibility the first time it changes them and puts them
+-- back for a layout that does not set them, such as home.
+local Muster = _G.Muster
+
+-- shape -> button number -> { column, row }, in button cells
+Muster.SHAPES = {
+  deck = {
+    [5]  = { 1, 0 },                                     -- D^
+    [8]  = { 0, 1 }, [6] = { 2, 1 },                     -- D<  D>
+    [7]  = { 1, 2 },                                     -- Dv
+    [2]  = { 5, 0 }, [4] = { 6, 0 },                     -- Y  RB
+    [1]  = { 4, 1 }, [3] = { 6, 1 },                     -- X  B   (A, jump, would be at 5,2)
+    [9]  = { 0, 3.15 }, [11] = { 1, 3.15 },              -- L4 L5
+    [12] = { 5, 3.15 }, [10] = { 6, 3.15 },              -- R5 R4
+  },
+}
+
+local function Place(bar)
+  local shape = bar.musterShape and Muster.SHAPES[bar.musterShape]
+  if not (shape and bar.buttons) or InCombatLockdown() then return end
+  local pad = (bar.GetPadding and bar:GetPadding()) or 2
+  local w, h = bar.button_width or 36, bar.button_height or 36
+  local maxc, maxr = 0, 0
+  for i, button in ipairs(bar.buttons) do
+    local cell = shape[i]
+    if cell then
+      button:ClearAllPoints()
+      button:SetPoint("TOPLEFT", bar, "TOPLEFT", 5 + cell[1] * (w + pad), -3 - cell[2] * (h + pad))
+      if cell[1] > maxc then maxc = cell[1] end
+      if cell[2] > maxr then maxr = cell[2] end
+    end
+  end
+  if bar.SetSize then bar:SetSize((maxc + 1) * (w + pad) - pad + 8, (maxr + 1) * (h + pad) - pad + 8) end
+end
+
+local hooked = {}
+
+local function SetShape(bar, shape)
+  if not hooked[bar] and bar.UpdateButtonLayout then
+    hooksecurefunc(bar, "UpdateButtonLayout", Place)
+    hooked[bar] = true
+  end
+  if shape then
+    bar.musterShape = shape
+    Place(bar)
+  elseif bar.musterShape then
+    bar.musterShape = nil
+    bar:UpdateButtonLayout()
+  end
+end
+
+local function Before(index)
+  local db = Muster.DB()
+  db.barsBefore = db.barsBefore or {}
+  return db.barsBefore, tostring(index)
+end
+
+local function SetPaging(bar, index, paging)
+  if not (bar.config and bar.config.states and bar.SetStateOption) then return end
+  local saved, key = Before(index)
+  local s = bar.config.states
+  if paging then
+    if not saved[key] then saved[key] = { enabled = s.enabled, shift = s.shift, alt = s.alt } end
+    s.enabled = true
+    s.shift, s.alt = paging.shift or 0, paging.alt or 0
+    bar:UpdateStates()
+  elseif saved[key] and saved[key].enabled ~= nil then
+    s.enabled, s.shift, s.alt = saved[key].enabled, saved[key].shift or 0, saved[key].alt or 0
+    saved[key].enabled, saved[key].shift, saved[key].alt = nil, nil, nil
+    bar:UpdateStates()
+  end
+end
+
+local function SetHidden(bar, index, hidden)
+  if not (bar.config and bar.config.visibility and bar.SetVisibilityOption) then return end
+  local saved, key = Before(index)
+  saved[key] = saved[key] or {}
+  if hidden then
+    if saved[key].always == nil then saved[key].always = bar.config.visibility.always or false end
+    bar:SetVisibilityOption("always", true)
+  elseif saved[key].always ~= nil then
+    bar:SetVisibilityOption("always", saved[key].always or nil)
+    saved[key].always = nil
+  end
+end
+
+-- Settings of a layout's action bars, following its base: index -> bar entry
+local function ActionBarEntries(layout, out)
+  out = out or {}
+  if layout.base and Muster.layouts[layout.base] then ActionBarEntries(Muster.layouts[layout.base], out) end
+  for _, b in ipairs(layout.bars or {}) do
+    if b.module == "ActionBars" and b.index then out[b.index] = b end
+  end
+  return out
+end
+
+-- Shape, paging and visibility of every action bar for this layout
+function Muster.ApplyBarLooks(layout)
+  local BT = _G.Bartender4
+  local AB = BT and BT:GetModule("ActionBars", true)
+  if not (AB and AB.actionbars) or InCombatLockdown() then return end
+  local entries = ActionBarEntries(layout)
+  for index, bar in pairs(AB.actionbars) do
+    local b = entries[index] or {}
+    SetShape(bar, b.shape)
+    SetPaging(bar, index, b.paging)
+    SetHidden(bar, index, b.hidden)
+  end
+end
+
+-- After a /reload or login Bartender draws grids again: put back the last layout's shapes
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("PLAYER_ENTERING_WORLD")
+ev:SetScript("OnEvent", function()
+  local name = MusterDB and MusterDB.lastLayout
+  local layout = name and Muster.layouts[name]
+  if not layout then return end
+  local function go()
+    if InCombatLockdown() then return end
+    local BT = _G.Bartender4
+    local AB = BT and BT:GetModule("ActionBars", true)
+    if not (AB and AB.actionbars) then return end
+    local entries = ActionBarEntries(layout)
+    for index, bar in pairs(AB.actionbars) do SetShape(bar, (entries[index] or {}).shape) end
+  end
+  if C_Timer then C_Timer.After(1, go) else go() end
+end)
