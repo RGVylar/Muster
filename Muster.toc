@@ -8,6 +8,7 @@
 ## SavedVariables: MusterDB
 ## X-License: MIT
 ## X-Website: https://github.com/RGVylar/Muster
+## X-Curse-Project-ID: 1856837
 
 Locales.lua
 Core.lua

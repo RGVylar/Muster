@@ -1,0 +1,26 @@
+# Publishes Muster when a version tag is pushed (for example v3.14):
+# packs the addon into Muster-<tag>.zip and uploads it to CurseForge and to GitHub Releases.
+# Needs the repository secret CF_API_KEY (a CurseForge API token).
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pack and upload
+        uses: BigWigsMods/packager@v2

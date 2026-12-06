@@ -77,3 +77,9 @@ In-game texts are in `Locales.lua`. Add a language by copying the `enUS` table a
 3. Describe the client (WoW Forever, Classic Era...), language and level you tested with, and add a screenshot of the bars if you can.
 
 By contributing you agree that your work is released under the MIT license of this repository.
+
+## Releases
+
+Releases are automatic. Pushing a tag that starts with `v` (for example `git tag v3.14 && git push origin v3.14`) runs `.github/workflows/release.yml`: the BigWigs packager builds `Muster-v3.14.zip` (only the addon files, see `.pkgmeta`) and uploads it to CurseForge (project 1856837) and to GitHub Releases.
+
+Before tagging: bump `## Version` in `Muster.toc`, and make sure `main` loads in game. Commits without a tag are never published.

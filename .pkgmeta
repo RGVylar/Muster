@@ -1,0 +1,9 @@
+# What the packager puts in the zip players download: the addon folder "Muster",
+# without the files that are only for developers.
+package-as: Muster
+
+ignore:
+  - CONTRIBUTING.md
+  - .github
+  - .pkgmeta
+  - .gitignore
