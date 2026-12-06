@@ -251,10 +251,13 @@ end
 
 -- How far a frame sticks out of the screen, in UIParent units. 0, 0 = it fits
 local function Overflow(f)
-  if not (f and f.IsShown and f:IsShown() and f:GetLeft()) then return nil end
-  local k = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
+  if not (f and f.IsShown and f:IsShown()) then return nil end
+  -- A Bartender bar is a 1x1 anchor; its real size is the overlay, which follows the content
+  local m = (f.overlay and f.overlay.GetLeft and f.overlay:GetLeft()) and f.overlay or f
+  if not m:GetLeft() then return nil end
+  local k = m:GetEffectiveScale() / UIParent:GetEffectiveScale()
   local W, H = UIParent:GetWidth(), UIParent:GetHeight()
-  local l, r, b, t = f:GetLeft() * k, f:GetRight() * k, f:GetBottom() * k, f:GetTop() * k
+  local l, r, b, t = m:GetLeft() * k, m:GetRight() * k, m:GetBottom() * k, m:GetTop() * k
   local dx = (l < 0 and -l) or (r > W and W - r) or 0
   local dy = (b < 0 and -b) or (t > H and H - t) or 0
   return dx, dy
