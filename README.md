@@ -10,7 +10,7 @@ It used to be called NagaPicaro.
 
 | Kind | Profiles |
 |---|---|
-| Classes | Rogue |
+| Classes | All nine: Rogue, Warrior, Hunter, Mage, Warlock, Priest, Paladin, Shaman, Druid |
 | Devices | `naga` (Razer Naga, 12 side buttons), `deck` (Steam Deck / gamepad in WoW's gamepad mode) |
 | Layouts | `home` (16:9 monitor), `deck` (Steam Deck, 1280x800) |
 
@@ -82,7 +82,9 @@ Muster does nothing on its own (device detection, placing new spells) until you 
 
 ## Classes
 
-Rogue (tested), Warrior and Hunter (not tested in game yet: Classic spell IDs, Forever may differ). The warrior has one page per stance.
+Rogue (tested, with three styles: leveling, Subtlety, PvP), Warrior and Hunter (not tested in game yet: Classic spell IDs, Forever may differ). The warrior has one page per stance.
+
+Mage, Warlock, Priest, Paladin, Shaman and Druid have a **basic profile**: one levelling setup, not tested in game. The druid has pages for Cat and Bear Form. Heals go to your mouseover, else your friendly target, else yourself. If you play one of these, set your bars the way you like and press "Capture my current bars" in the panel: share that text (an issue on GitHub is fine) and it becomes the real profile.
 
 ## How the 12 buttons work
 

@@ -18,7 +18,7 @@ local function StatusText()
   local name, token = UnitClass("player")
   local profile = token and Muster.classes[token]
   local pad = GetCVar and GetCVar("GamePadEnable") == "1"
-  return L.UI_STATUS:format(name or "?", profile and L.UI_PROFILE_OK or L.UI_PROFILE_NO,
+  return L.UI_STATUS:format(name or "?", profile and (profile.basic and L.UI_PROFILE_BASIC or L.UI_PROFILE_OK) or L.UI_PROFILE_NO,
     _G.Bartender4 and L.UI_YES or L.UI_NO, pad and L.UI_YES or L.UI_NO)
 end
 

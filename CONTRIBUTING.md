@@ -24,6 +24,8 @@ Rules for class profiles:
 - Use spell IDs, never spell names. List every rank, lowest first.
 - Macro text uses `H.N("key")` for spell names, so it works in every client language.
 - Macro names: 16 characters at most, prefixed (the rogue uses `N-`).
+- Shared helpers live in `Classes/Common.lua`: `C.Macros(prefix)` gives bandage, potion, drink and food macros; `C.Help(key)` casts on mouseover, friendly target or yourself; `C.Attack(key)` starts auto attack too.
+- `basic = true` marks a profile nobody has tested in game: the panel says so and invites players to capture their bars.
 - Keep the 3x4 grid idea: the most used abilities on 1-6, situational ones on 7-12.
 - Comment each spell key with its English name.
 

@@ -57,7 +57,8 @@ local function Helpers(profile)
   end
   function H.N(key)
     local list = profile.spells[key]
-    return (list and SpellName(list[1])) or key
+    -- The best rank you know (lists may join several spells, Lesser Heal -> Heal -> Greater Heal)
+    return (list and SpellName(H.Best(key) or list[1])) or key
   end
   return H
 end
@@ -180,6 +181,7 @@ function Muster.ApplyClass(token)
   token = token or select(2, UnitClass("player"))
   local profile = Muster.classes[token or ""]
   if not profile then Muster.Print(L.NO_PROFILE:format(token or "?")); return nil end
+  if profile.basic and not Muster.basicWarned then Muster.basicWarned = true; Muster.Print(L.BASIC_PROFILE) end
   local H, missing = Helpers(profile), {}
   local bars = Muster.GetBars(profile)
   for page in pairs(bars) do
