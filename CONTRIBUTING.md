@@ -27,6 +27,20 @@ Rules for class profiles:
 - Keep the 3x4 grid idea: the most used abilities on 1-6, situational ones on 7-12.
 - Comment each spell key with its English name.
 
+### Styles of play
+
+A class can be played in more than one way (ranged or melee hunter, a PvP rogue...). Instead of a second file, give the profile `variants`:
+
+```lua
+defaultVariant = "distancia",
+variants = {
+  distancia = { name = "Ranged" },                      -- the class's bars as they are
+  cuerpo    = { name = "Melee", bars = { main = { [1] = "m:H-Raptor", [2] = "mangosta" } } },
+},
+```
+
+A style's `bars` only list the buttons that change; everything else comes from the class's `bars` (use `"-"` to leave a button empty). Spells and macros stay in the class, so every style can use them. Players switch with `/muster estilo <name>` or the Style button in the panel; their own editor changes are kept per style. See `Classes/Hunter.lua`.
+
 ## Add a device
 
 Copy `Devices/Naga.lua` (keyboard keys) or `Devices/SteamDeck.lua` (WoW gamepad mode). A device lists:

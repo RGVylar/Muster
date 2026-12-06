@@ -121,14 +121,43 @@ function Muster.Overrides(token, create)
   return MusterDB.overrides[token]
 end
 
--- The profile's bars with the player's own changes on top
+-- Styles: a class can be played in more than one way. profile.variants = { key = { name, bars } };
+-- a style's bars only list the buttons that change from the class's bars ("-" empties a button).
+-- The chosen style is kept per class in MusterDB.variants; profile.defaultVariant is the first choice.
+function Muster.Variant(profile)
+  if not (profile and profile.variants) then return nil end
+  local v = MusterDB and MusterDB.variants and MusterDB.variants[profile.token]
+  if v and profile.variants[v] then return v end
+  return profile.defaultVariant
+end
+
+function Muster.SetVariant(token, key)
+  MusterDB = MusterDB or {}
+  MusterDB.variants = MusterDB.variants or {}
+  MusterDB.variants[token] = key
+end
+
+-- Key for the editor's changes: the class, plus the style when it has styles ("HUNTER/melee")
+function Muster.ProfileKey(profile)
+  local v = Muster.Variant(profile)
+  return v and (profile.token .. "/" .. v) or profile.token
+end
+
+local function MergeBars(bars, from)
+  for page, list in pairs(from or {}) do
+    local key = tonumber(page) or page
+    bars[key] = bars[key] or {}
+    for b, w in pairs(list) do bars[key][tonumber(b) or b] = w end
+  end
+end
+
+-- The profile's bars, then its chosen style, then the player's own changes on top
 function Muster.GetBars(profile)
   local bars = {}
-  for page, list in pairs(profile.bars or {}) do
-    bars[page] = {}
-    for b, w in pairs(list) do bars[page][b] = w end
-  end
-  for page, list in pairs(Muster.Overrides(profile.token) or {}) do
+  MergeBars(bars, profile.bars)
+  local v = Muster.Variant(profile)
+  if v then MergeBars(bars, profile.variants[v].bars) end
+  for page, list in pairs(Muster.Overrides(Muster.ProfileKey(profile)) or {}) do
     local key = tonumber(page) or page
     bars[key] = bars[key] or {}
     for b, w in pairs(list) do bars[key][tonumber(b) or b] = w end

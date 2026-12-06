@@ -206,7 +206,11 @@ local function Enc(s) return (s:gsub("[%%;=,\n]", function(c) return ("%%%02X"):
 local function Dec(s) return (s:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)) end
 
 function Muster.Export(token)
-  token = token or select(2, UnitClass("player"))
+  if not token then
+    local _, cls = UnitClass("player")
+    local profile = Muster.classes[cls or ""]
+    token = profile and Muster.ProfileKey(profile) or cls
+  end
   local parts = {}
   for page, list in pairs(Muster.Overrides(token) or {}) do
     for btn, what in pairs(list) do parts[#parts + 1] = Enc(tostring(page)) .. "," .. btn .. "=" .. Enc(what) end
@@ -217,8 +221,9 @@ end
 
 -- Returns the class token and how many changes were read, or nil and an error text
 function Muster.Import(text)
-  text = (text or ""):gsub("%s+", "")
-  local token, body = text:match("^MUSTER1;(%u+);(.*)$")
+  -- Trim only the ends: macro names may have spaces inside
+  text = (text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+  local token, body = text:match("^MUSTER1;([%w_/]+);(.*)$")
   if not token then return nil, L.IMPORT_BAD end
   local o, n = {}, 0
   for item in body:gmatch("[^;]+") do

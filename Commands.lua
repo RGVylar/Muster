@@ -47,6 +47,29 @@ end
 commands.gamepad = commands.mando
 commands.keys = function(arg) Keys(arg) end
 
+-- /muster estilo [name]: shows the class's styles, or picks one and places it
+commands.estilo = function(arg)
+  local _, token = UnitClass("player")
+  local profile = Muster.classes[token or ""]
+  if not (profile and profile.variants) then Muster.Print(L.NO_VARIANTS); return end
+  if arg == "" then
+    local names = {}
+    for key, v in pairs(profile.variants) do
+      names[#names + 1] = (key == Muster.Variant(profile) and "> " or "") .. key .. " (" .. (v.name or key) .. ")"
+    end
+    table.sort(names)
+    Muster.Print(L.VARIANTS:format(table.concat(names, ", ")))
+    return
+  end
+  if not profile.variants[arg] then Muster.Print(L.NO_VARIANT:format(arg)); return end
+  if InCombat() then return end
+  Muster.SetVariant(token, arg)
+  Muster.Print(L.VARIANT_SET:format(profile.variants[arg].name or arg))
+  commands[""]()
+end
+commands.style = commands.estilo
+commands.variante = commands.estilo
+
 commands.list = function()
   Muster.Print(L.LIST:format(table.concat(Muster.Sorted(Muster.classes), ", "),
     table.concat(Muster.Sorted(Muster.devices), ", "), table.concat(Muster.Sorted(Muster.layouts), ", ")))
@@ -100,7 +123,7 @@ commands.graphics = commands.graficos
 -- Commands that change bars, keys or settings: undo can bring back what was there,
 -- and in combat they wait until it ends.
 local CHANGES = { [""] = true, ui = true, uideck = true, mando = true, gamepad = true, keys = true,
-  deshacer = true, undo = true }
+  deshacer = true, undo = true, estilo = true, style = true, variante = true }
 
 local queue = {}
 
