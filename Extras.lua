@@ -310,6 +310,8 @@ pcall(ev.RegisterEvent, ev, "LEARNED_SPELL_IN_SKILL_LINE")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 ev:RegisterEvent("BAG_UPDATE_DELAYED")
 ev:RegisterEvent("DISPLAY_SIZE_CHANGED")
+-- WoW's Edit Mode can put the target frame back in its saved place when it appears
+ev:RegisterEvent("PLAYER_TARGET_CHANGED")
 ev:SetScript("OnEvent", function(_, event)
   if event == "PLAYER_LOGIN" then
     Later(5, OnWorld) -- give Bartender time to set up its bars
@@ -320,8 +322,13 @@ ev:SetScript("OnEvent", function(_, event)
       pendingLearn = true
       Later(1.5, function() pendingLearn = false; Muster.CheckLearned() end)
     end
+  elseif event == "PLAYER_TARGET_CHANGED" then
+    if DB().used and DB().lastLayout and not InCombatLockdown() then
+      Later(0, function() Muster.ApplyFrames(DB().lastLayout) end)
+    end
   elseif event == "PLAYER_REGEN_ENABLED" then
     Muster.RunQueued()
+    if DB().used and DB().lastLayout then Muster.ApplyFrames(DB().lastLayout) end
   elseif event == "BAG_UPDATE_DELAYED" then
     local now = GetTime()
     if now - lastBags > 3 then lastBags = now; Later(0.5, Muster.RefreshMacros) end
