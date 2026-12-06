@@ -129,7 +129,8 @@ do
   local main = Row(panel, status, {
     { L.UI_PLACE_ALL, "" },
     { L.UI_UNDO, "deshacer" },
-  }, 230, 30, -14)
+    { L.UI_RELOAD, "reload" },
+  }, 190, 30, -14)
 
   -- Screen
   local checkText
@@ -576,6 +577,7 @@ local function MenuItems()
   else
     items[#items + 1] = { L.UI_CHECK, "check" }
   end
+  items[#items + 1] = { L.UI_RELOAD, "reload" }
   items[#items + 1] = { L.UI_OPTIONS, nil, function() Muster.OpenOptions() end }
   return items
 end

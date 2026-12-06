@@ -63,6 +63,9 @@ commands.config = commands.options
 commands.panel = commands.options
 commands.minimap = function() if Muster.ToggleMinimap then Muster.ToggleMinimap() end end
 
+commands.reload = function() ReloadUI() end
+commands.recargar = commands.reload
+
 commands.deshacer = function() Muster.Undo() end
 commands.undo = commands.deshacer
 
