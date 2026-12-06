@@ -1,4 +1,4 @@
--- Muster UI: a minimap button, a small menu and a panel in Options > AddOns.
+-- Muster UI: a minimap button (left click: options, right click: quick menu), a small menu and a panel in Options > AddOns.
 -- Every button just runs a /muster command, so the UI and the commands always do the same thing.
 local Muster = _G.Muster
 local L = Muster.L
@@ -10,6 +10,7 @@ local ACTIONS = {
   { text = "UI_DECK",    cmd = "ui deck" },
   { text = "UI_CHECK",   cmd = "check" },
   { text = "UI_GAMEPAD", cmd = "mando" },
+  { text = "UI_GAMEPAD_OFF", cmd = "mando off" },
   { text = "UI_NAGA",    cmd = "keys naga" },
   { text = "UI_LIST",    cmd = "list" },
 }
@@ -204,7 +205,7 @@ end)
 button:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
 
 button:SetScript("OnClick", function(self, mouse)
-  if mouse == "RightButton" then ToggleMenu(self) else menu:Hide(); Run("") end
+  if mouse == "RightButton" then ToggleMenu(self) else menu:Hide(); Muster.OpenOptions() end
 end)
 
 button:SetScript("OnEnter", function(self)

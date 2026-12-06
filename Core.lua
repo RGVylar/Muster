@@ -157,6 +157,14 @@ function Muster.BindDevice(name)
   return dev, failed
 end
 
+-- Turns WoW's gamepad mode off again (for example at home, after using the Steam Deck).
+-- The gamepad bindings stay; they do nothing without gamepad mode.
+function Muster.GamepadOff()
+  pcall(SetCVar, "GamePadEnable", "0")
+  pcall(SetCVar, "GamePadEmulateShift", "none")
+  pcall(SetCVar, "GamePadEmulateAlt", "none")
+end
+
 ---------------------------------------------------------------------------
 -- Layouts: Bartender4 bar positions
 ---------------------------------------------------------------------------

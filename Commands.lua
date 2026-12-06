@@ -35,7 +35,15 @@ end
 commands.uideck = function() commands.ui("deck") end -- old spelling
 
 commands.check = function() Muster.Check() end
-commands.mando = function() Keys("deck") end
+commands.mando = function(arg)
+  if arg == "off" or arg == "no" or arg == "apagar" or arg == "desactivar" then
+    if InCombat() then return end
+    Muster.GamepadOff()
+    Muster.Print(L.GAMEPAD_OFF)
+    return
+  end
+  Keys("deck")
+end
 commands.gamepad = commands.mando
 commands.keys = function(arg) Keys(arg) end
 
