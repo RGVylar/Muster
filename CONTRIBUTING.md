@@ -1,0 +1,61 @@
+# Contributing to Muster
+
+Muster is meant to grow through profiles written by players. Most contributions are a single data file: you should not need to touch `Core.lua`.
+
+There are three kinds of profile, kept apart on purpose:
+
+| Kind | Folder | Answers | Example |
+|---|---|---|---|
+| Class | `Classes/` | What goes on each of the 12 buttons, normally and with Shift / Alt / stealth or forms | `Classes/Rogue.lua` |
+| Device | `Devices/` | Which keys or gamepad buttons press those 12 buttons | `Devices/Naga.lua`, `Devices/SteamDeck.lua` |
+| Layout | `Layouts/` | Where the Bartender4 bars sit on screen | `Layouts/Default.lua` (`home`, `deck`) |
+
+A class profile works with every device, and a device works with every class. If you add a mage, you do not touch the gamepad; if you add a new mouse, you do not touch any class.
+
+## Add a class
+
+1. Copy `Classes/_Template.lua` to `Classes/<Class>.lua` and follow the comments in it.
+2. Add the file to `Muster.toc` under `# Classes`.
+3. In game: `/reload`, then `/muster`. Check the bars, train a new rank and run `/muster` again to see it update.
+4. Low-level characters will not know everything yet: Muster lists what is missing instead of failing. That is expected.
+
+Rules for class profiles:
+
+- Use spell IDs, never spell names. List every rank, lowest first.
+- Macro text uses `H.N("key")` for spell names, so it works in every client language.
+- Macro names: 16 characters at most, prefixed (the rogue uses `N-`).
+- Keep the 3x4 grid idea: the most used abilities on 1-6, situational ones on 7-12.
+- Comment each spell key with its English name.
+
+## Add a device
+
+Copy `Devices/Naga.lua` (keyboard keys) or `Devices/SteamDeck.lua` (WoW gamepad mode). A device lists:
+
+- `buttons`: `{ key, button number }`. Muster also binds `SHIFT-key` and `ALT-key` to the side bars.
+- `actions` (optional): `{ key, binding name, fallback... }` for things that are not action buttons (jump, interact, map).
+- `cvars` (optional): console variables the device needs, such as `GamePadEnable`.
+
+Add it to `Muster.toc` under `# Devices`. Players bind it with `/muster keys <name>`.
+
+## Add a layout
+
+Layouts live in `Layouts/`. A layout can start from another with `base = "home"` and change only some bars. Set `clamp = true` to pull anything off screen back inside. Use `/muster check` to see what falls off screen at a given resolution.
+
+## Texts
+
+In-game texts are in `Locales.lua`. Add a language by copying the `enUS` table and translating the values. Missing texts fall back to English.
+
+## Testing checklist
+
+- `/reload` shows no Lua errors (install BugSack/BugGrabber to see them).
+- `/muster`, `/muster ui`, `/muster check` and `/muster list` run without errors.
+- Your class or device appears in `/muster list`.
+- Nothing happens in combat: commands wait until you leave combat.
+
+## Pull requests
+
+1. Fork the repository and create a branch (`class-warrior`, `device-g600`...).
+2. One profile per pull request when possible.
+3. Describe the client (WoW Forever, Classic Era...), language and level you tested with, and add a screenshot of the bars if you can.
+
+By contributing you agree that your work is released under the MIT license of this repository.

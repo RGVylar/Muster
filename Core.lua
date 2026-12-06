@@ -1,0 +1,271 @@
+-- Muster core: the registries and the engine that applies class profiles, devices and layouts.
+-- Profiles are plain data (Classes/, Devices/, Layouts/); you should not need to touch this file to add one.
+local _, ns = ...
+local L = ns.L
+
+local Muster = { classes = {}, devices = {}, layouts = {}, L = L }
+_G.Muster = Muster
+
+function Muster.Print(msg) print("|cffffcc00Muster:|r " .. msg) end
+function Muster.Error(msg) print("|cffff4444Muster:|r " .. msg) end
+
+function Muster.RegisterClass(token, profile) profile.token = token; Muster.classes[token] = profile end
+function Muster.RegisterDevice(name, device) device.name = name; Muster.devices[name] = device end
+function Muster.RegisterLayout(name, layout) layout.name = name; Muster.layouts[name] = layout end
+
+-- Action bar pages: a class profile fills these by name. Each page is 12 action slots.
+--   main    = bar 1 (slots 1-12), what the 12 buttons do normally
+--   stealth = bar 1 while stealthed / in the first stance or form (slots 73-84)
+--   shift   = Shift + button -> MultiBar "bottom right", Bartender bar 5 (slots 49-60)
+--   alt     = Alt + button   -> MultiBar "bottom left", Bartender bar 6 (slots 61-72)
+-- A page may also be given as its first slot number (for example 85 for the second form of a druid).
+Muster.PAGES = { main = 1, stealth = 73, shift = 49, alt = 61 }
+
+local function Sorted(t)
+  local out = {}
+  for k in pairs(t) do out[#out + 1] = k end
+  table.sort(out)
+  return out
+end
+Muster.Sorted = Sorted
+
+---------------------------------------------------------------------------
+-- Spells, items and macros
+---------------------------------------------------------------------------
+local function SpellName(id)
+  if C_Spell and C_Spell.GetSpellInfo then
+    local i = C_Spell.GetSpellInfo(id); return i and i.name
+  end
+  return GetSpellInfo and (GetSpellInfo(id))
+end
+
+local function Known(id)
+  return (IsPlayerSpell and IsPlayerSpell(id)) or (IsSpellKnown and IsSpellKnown(id))
+end
+
+local function PickupSpellID(id)
+  if C_Spell and C_Spell.PickupSpell then C_Spell.PickupSpell(id) else PickupSpell(id) end
+end
+
+-- Helpers handed to a profile's macro bodies: H.N("key") gives the spell name in the client's language.
+local function Helpers(profile)
+  local H = { Name = SpellName, Known = Known }
+  function H.Best(key)
+    local list = profile.spells[key]
+    if not list then return nil end
+    for i = #list, 1, -1 do if Known(list[i]) then return list[i] end end
+  end
+  function H.N(key)
+    local list = profile.spells[key]
+    return (list and SpellName(list[1])) or key
+  end
+  return H
+end
+
+local function EnsureMacro(profile, H, mname)
+  local def = profile.macros and profile.macros[mname]
+  if not def then return nil end
+  if not def.always and not H.Best(def.need) then return nil end
+  local body = def.body(H)
+  if not body then return nil end
+  local icon = def.icon or "INV_MISC_QUESTIONMARK"
+  local idx = GetMacroIndexByName(mname)
+  if idx and idx > 0 then
+    EditMacro(idx, mname, icon, body)
+  else
+    idx = CreateMacro(mname, icon, body, true)
+  end
+  return (idx and idx > 0) and idx or nil
+end
+
+-- what: "key" = spell from profile.spells, "m:Name" = macro, "i:12345" = item
+local function Place(profile, H, slot, what, missing)
+  ClearCursor()
+  if what:sub(1, 2) == "i:" then
+    local item = tonumber(what:sub(3))
+    if (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(item) or GetItemCount(item)) == 0 then return end
+    if C_Item and C_Item.PickupItem then C_Item.PickupItem(item) else PickupItem(item) end
+  elseif what:sub(1, 2) == "m:" then
+    local idx = EnsureMacro(profile, H, what:sub(3))
+    if not idx then missing[#missing + 1] = what:sub(3); return end
+    PickupMacro(idx)
+  else
+    local id = H.Best(what)
+    if not id then missing[#missing + 1] = H.N(what); return end
+    PickupSpellID(id)
+  end
+  if GetCursorInfo() then PlaceAction(slot) end
+  ClearCursor()
+end
+
+-- Places the player's class profile on the bars. Returns the profile and the list of things not known yet.
+function Muster.ApplyClass(token)
+  token = token or select(2, UnitClass("player"))
+  local profile = Muster.classes[token or ""]
+  if not profile then Muster.Print(L.NO_PROFILE:format(token or "?")); return nil end
+  local H, missing = Helpers(profile), {}
+  for page in pairs(profile.bars) do
+    local first = Muster.PAGES[page] or page
+    for i = 0, 11 do PickupAction(first + i); ClearCursor() end
+  end
+  for page, list in pairs(profile.bars) do
+    local first = Muster.PAGES[page] or page
+    for btn, what in pairs(list) do Place(profile, H, first + btn - 1, what, missing) end
+  end
+  ClearCursor()
+  local seen, list = {}, {}
+  for _, m in ipairs(missing) do if not seen[m] then seen[m] = true; list[#list + 1] = m end end
+  return profile, list
+end
+
+---------------------------------------------------------------------------
+-- Devices: key bindings
+---------------------------------------------------------------------------
+local function SaveAllBindings()
+  -- In Forever SaveBindings/GetCurrentBindingsSet may be missing or live in C_KeyBindings
+  local KB = C_KeyBindings or {}
+  local getSet = GetCurrentBindingsSet or KB.GetCurrentBindingsSet
+  local save = SaveBindings or KB.SaveBindings
+  if save then save((getSet and getSet()) or 1) end
+end
+
+-- Binds a device: each button -> its slot on bar 1, plus SHIFT- and ALT- for the side bars.
+-- Returns the device and the list of actions that could not be bound, or nil if unknown.
+function Muster.BindDevice(name)
+  local dev = Muster.devices[name]
+  if not dev then
+    Muster.Print(L.UNKNOWN:format(L.KIND_DEVICE, tostring(name), table.concat(Sorted(Muster.devices), ", ")))
+    return nil
+  end
+  for k, v in pairs(dev.cvars or {}) do pcall(SetCVar, k, v) end
+  for _, b in ipairs(dev.buttons or {}) do
+    local key, i = b[1], b[2]
+    SetBinding(key, "ACTIONBUTTON" .. i)
+    SetBinding("SHIFT-" .. key, "MULTIACTIONBAR2BUTTON" .. i)
+    SetBinding("ALT-" .. key, "MULTIACTIONBAR1BUTTON" .. i)
+  end
+  local failed = {}
+  for _, a in ipairs(dev.actions or {}) do
+    local ok = false
+    for j = 2, #a do
+      ok = SetBinding(a[1], a[j])
+      if ok then break end
+    end
+    if not ok then failed[#failed + 1] = a[1] .. "=" .. a[2] end
+  end
+  SaveAllBindings()
+  return dev, failed
+end
+
+---------------------------------------------------------------------------
+-- Layouts: Bartender4 bar positions
+---------------------------------------------------------------------------
+local function BarFrame(module, index)
+  local BT = _G.Bartender4
+  local mod = BT and BT:GetModule(module, true)
+  if not mod then return nil end
+  if index then return mod.actionbars and mod.actionbars[index] end
+  return mod.bar
+end
+
+local function SetPos(bar, point, x, y, scale)
+  if not (bar and bar.config and bar.config.position and bar.LoadPosition) then return false end
+  local p = bar.config.position
+  p.point, p.x, p.y = point, x, y
+  if scale then p.scale = scale end
+  bar:LoadPosition()
+  return true
+end
+
+-- Every Bartender bar in use, with a readable name
+local function AllBars()
+  local BT, list = _G.Bartender4, {}
+  if not BT then return list end
+  local AB = BT:GetModule("ActionBars", true)
+  if AB and AB.actionbars then
+    for i, bar in pairs(AB.actionbars) do list[#list + 1] = { "Bar " .. i, bar } end
+  end
+  for name, mod in BT:IterateModules() do
+    if mod.bar then list[#list + 1] = { name, mod.bar } end
+  end
+  return list
+end
+
+-- How far a frame sticks out of the screen, in UIParent units. 0, 0 = it fits
+local function Overflow(f)
+  if not (f and f.IsShown and f:IsShown() and f:GetLeft()) then return nil end
+  local k = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
+  local W, H = UIParent:GetWidth(), UIParent:GetHeight()
+  local l, r, b, t = f:GetLeft() * k, f:GetRight() * k, f:GetBottom() * k, f:GetTop() * k
+  local dx = (l < 0 and -l) or (r > W and W - r) or 0
+  local dy = (b < 0 and -b) or (t > H and H - t) or 0
+  return dx, dy
+end
+
+-- Moves every Bartender bar that sticks out back inside the screen
+local function Clamp()
+  local moved = {}
+  for _, e in ipairs(AllBars()) do
+    local bar = e[2]
+    local dx, dy = Overflow(bar)
+    if dx and (dx ~= 0 or dy ~= 0) and bar.config and bar.config.position then
+      local p = bar.config.position
+      p.x = p.x + dx + (dx > 0 and 4 or dx < 0 and -4 or 0)
+      p.y = p.y + dy + (dy > 0 and 4 or dy < 0 and -4 or 0)
+      bar:LoadPosition()
+      moved[#moved + 1] = e[1]
+    end
+  end
+  return moved
+end
+
+local function ApplyBars(layout, done)
+  if layout.base and Muster.layouts[layout.base] then ApplyBars(Muster.layouts[layout.base], done) end
+  for _, b in ipairs(layout.bars or {}) do
+    local frame = BarFrame(b.module, b.index)
+    if SetPos(frame, b.point, b.x, b.y, b.scale) then done[frame] = true end
+  end
+end
+
+function Muster.ApplyLayout(name)
+  local layout = Muster.layouts[name]
+  if not layout then
+    Muster.Print(L.UNKNOWN:format(L.KIND_LAYOUT, tostring(name), table.concat(Sorted(Muster.layouts), ", ")))
+    return
+  end
+  if not _G.Bartender4 then Muster.Print(L.NO_BARTENDER); return end
+  local done, n = {}, 0
+  ApplyBars(layout, done)
+  for _ in pairs(done) do n = n + 1 end
+  local msg = L.LAYOUT_DONE:format(name, n)
+  if layout.clamp then
+    local moved = Clamp()
+    if #moved > 0 then msg = msg .. " " .. L.MOVED:format(table.concat(moved, ", ")) end
+  end
+  if layout.base then msg = msg .. " " .. L.BACK_HOME end
+  Muster.Print(msg)
+end
+
+-- Blizzard and addon frames also checked by /muster check
+Muster.CHECK_FRAMES = { "PlayerFrame", "TargetFrame", "FocusFrame", "MinimapCluster", "ChatFrame1",
+  "ObjectiveTrackerFrame", "QuestWatchFrame", "BuffFrame", "CastingBarFrame", "PlayerCastingBarFrame",
+  "MicroMenuContainer", "BagsBar", "MainStatusTrackingBarContainer", "Questie_BaseFrame", "RXPFrame",
+  "TomTomCrazyArrow" }
+
+function Muster.Check()
+  local W, H = UIParent:GetWidth(), UIParent:GetHeight()
+  local pw, ph = 0, 0
+  if GetPhysicalScreenSize then pw, ph = GetPhysicalScreenSize() end
+  Muster.Print(L.SCREEN:format(pw, ph, W, H, UIParent:GetEffectiveScale()))
+  local bad = 0
+  local function test(name, f)
+    local dx, dy = Overflow(f)
+    if dx and (dx ~= 0 or dy ~= 0) then
+      bad = bad + 1
+      print(L.OFF_SCREEN:format(name, math.abs(dx), math.abs(dy)))
+    end
+  end
+  for _, e in ipairs(AllBars()) do test(e[1], e[2]) end
+  for _, n in ipairs(Muster.CHECK_FRAMES) do test(n, _G[n]) end
+  Muster.Print(bad == 0 and L.ALL_FIT or L.N_OFF:format(bad))
+end

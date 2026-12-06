@@ -1,0 +1,31 @@
+-- Steam Deck (or any gamepad) in WoW's native gamepad mode.
+-- LT and RT act as real Shift and Alt (CVars), so SHIFT-/ALT- bindings reach the shift and alt pages.
+-- The Deck's back buttons L4 R4 L5 R5 are set in Steam Input to send 9, 0, - and =,
+-- which the "naga" device already binds to buttons 9-12.
+local Muster = _G.Muster
+
+Muster.RegisterDevice("deck", {
+  title = "Steam Deck",
+  note = "DECK_NOTE", -- locale key printed after binding
+  cvars = {
+    GamePadEnable = "1",
+    GamePadEmulateShift = "PADLTRIGGER",
+    GamePadEmulateAlt = "PADRTRIGGER",
+    GamePadEmulateCtrl = "none",
+    GamePadCursorAutoEnable = "0",
+  },
+  buttons = {
+    {"PAD3", 1}, {"PAD4", 2}, {"PAD2", 3}, {"PADRSHOULDER", 4}, -- X Y B RB
+    {"PADDUP", 5}, {"PADDRIGHT", 6}, {"PADDDOWN", 7}, {"PADDLEFT", 8}, -- d-pad
+  },
+  -- { key, binding, fallback binding... }
+  actions = {
+    {"PAD1", "JUMP"},                                      -- A
+    {"PADLSHOULDER", "TARGETNEARESTENEMY"},                -- LB: next enemy
+    {"PADLSTICK", "INTERACTTARGET", "INTERACTMOUSEOVER"},  -- L3: interact with target
+    {"PADRSTICK", "TOGGLEAUTORUN"},                        -- R3: autorun
+    {"PADFORWARD", "TOGGLEGAMEMENU"},                      -- Start
+    {"PADBACK", "TOGGLEWORLDMAP"},                         -- Select: map
+    {"ALT-PADBACK", "OPENALLBAGS"},                        -- RT + Select: bags
+  },
+})

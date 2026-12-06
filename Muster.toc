@@ -1,6 +1,23 @@
 ## Interface: 16001, 11509
 ## Title: Muster
-## Notes: Deja tu forma de jugar montada en cualquier aparato: habilidades, teclas y pantalla (/muster)
-## Author: RGVylar y Claude
-## Version: 1.2
-Muster.lua
+## Notes: Sets up your way of playing on any device: abilities, keys and screen layout (/muster)
+## Notes-esES: Deja tu forma de jugar montada en cualquier aparato: habilidades, teclas y pantalla (/muster)
+## Author: RGVylar and contributors
+## Version: 2.0
+## X-License: MIT
+## X-Website: https://github.com/RGVylar/Muster
+
+Locales.lua
+Core.lua
+
+# Classes (add yours here; Classes/_Template.lua is not loaded)
+Classes/Rogue.lua
+
+# Devices
+Devices/Naga.lua
+Devices/SteamDeck.lua
+
+# Layouts
+Layouts/Default.lua
+
+Commands.lua

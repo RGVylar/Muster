@@ -1,0 +1,71 @@
+-- Muster: in-game texts. Add a language by copying the enUS table and translating the values.
+local _, ns = ...
+
+local L = {
+  enUS = {
+    COMBAT        = "leave combat first.",
+    NO_BARTENDER  = "Bartender4 not found.",
+    NO_PROFILE    = "there is no profile for your class yet (%s). You can make one: see CONTRIBUTING.md in the repository.",
+    PLACED        = "bars and keys set: profile %s, device %s.",
+    MISSING       = "not known yet: %s. Train and type /muster again.",
+    KEYS_DONE     = "keys bound: %s.",
+    BIND_FAILED   = "could not bind: %s",
+    LAYOUT_DONE   = "layout \"%s\" applied (%d bars).",
+    MOVED         = "moved back on screen: %s.",
+    BACK_HOME     = "Back home, use /muster ui.",
+    UNKNOWN       = "unknown %s \"%s\". Available: %s.",
+    KIND_LAYOUT   = "layout",
+    KIND_DEVICE   = "device",
+    SCREEN        = "screen %dx%d px, UI %.0fx%.0f, scale %.2f",
+    OFF_SCREEN    = "  |cffff4444off screen:|r %s (%.0f horizontal, %.0f vertical)",
+    ALL_FIT       = "everything fits on screen.",
+    N_OFF         = "%d frame(s) off screen. Try /muster ui deck.",
+    ERROR         = "error: %s",
+    LIST          = "classes: %s | devices: %s | layouts: %s",
+    DECK_NOTE     = "LT = Shift layer (left bar), RT = Alt layer (right bar), L3 interact, R3 autorun.",
+    HELP = {
+      "/muster - place your class abilities and bind the Naga keys",
+      "/muster ui [layout] - position the bars (home, deck)",
+      "/muster check - list what falls off screen",
+      "/muster mando - bind the gamepad (Steam Deck, WoW gamepad mode)",
+      "/muster keys <device> - bind any device (see /muster list)",
+      "/muster list - classes, devices and layouts available",
+      "Also /mu and /naga.",
+    },
+  },
+  esES = {
+    COMBAT        = "sal de combate primero.",
+    NO_BARTENDER  = "no encuentro Bartender4.",
+    NO_PROFILE    = "aún no hay perfil para tu clase (%s). Puedes crear uno: mira CONTRIBUTING.md en el repositorio.",
+    PLACED        = "barras y teclas colocadas: perfil %s, aparato %s.",
+    MISSING       = "aún no conoces: %s. Entrena y vuelve a escribir /muster.",
+    KEYS_DONE     = "teclas asignadas: %s.",
+    BIND_FAILED   = "no se pudo asignar: %s",
+    LAYOUT_DONE   = "diseño «%s» aplicado (%d barras).",
+    MOVED         = "recolocadas para que quepan: %s.",
+    BACK_HOME     = "En casa vuelve con /muster ui.",
+    UNKNOWN       = "no conozco el %s «%s». Disponibles: %s.",
+    KIND_LAYOUT   = "diseño",
+    KIND_DEVICE   = "aparato",
+    SCREEN        = "pantalla %dx%d px, UI %.0fx%.0f, escala %.2f",
+    OFF_SCREEN    = "  |cffff4444se sale:|r %s (%.0f horizontal, %.0f vertical)",
+    ALL_FIT       = "todo cabe en pantalla.",
+    N_OFF         = "%d marco(s) fuera. Prueba /muster ui deck.",
+    ERROR         = "error: %s",
+    LIST          = "clases: %s | aparatos: %s | diseños: %s",
+    DECK_NOTE     = "LT = capa Shift (izquierda), RT = capa Alt (derecha), L3 interactuar, R3 correr.",
+    HELP = {
+      "/muster - coloca las habilidades de tu clase y asigna las teclas del Naga",
+      "/muster ui [diseño] - coloca las barras (home, deck)",
+      "/muster check - dice qué se sale de la pantalla",
+      "/muster mando - asigna el mando (Steam Deck, modo mando de WoW)",
+      "/muster keys <aparato> - asigna cualquier aparato (mira /muster list)",
+      "/muster list - clases, aparatos y diseños disponibles",
+      "También /mu y /naga.",
+    },
+  },
+}
+L.esMX = L.esES
+
+-- Missing texts fall back to English
+ns.L = setmetatable(L[GetLocale()] or {}, { __index = L.enUS })
