@@ -46,6 +46,17 @@ Muster places bars through [Bartender4](https://www.curseforge.com/wow/addons/ba
 - `/muster keys <device>`: binds any registered device.
 - `/muster list`: classes, devices and layouts available.
 - `/muster help`: this list in game.
+- `/muster options` (or `opciones`, `config`): opens the Muster panel in Options > AddOns.
+- `/muster minimap`: shows or hides the minimap button.
+
+## Interface
+
+Everything above is also available without typing, which helps on the Steam Deck:
+
+- **Minimap button**: left click runs `/muster`; right click opens a menu with every action; drag it to move it around the minimap.
+- **Options > AddOns > Muster**: the same actions as buttons, what Muster detects (class profile, Bartender4, gamepad mode) and a box to hide the minimap button.
+
+Every button just runs the matching `/muster` command, so the commands keep working exactly as before.
 
 ## How the 12 buttons work
 

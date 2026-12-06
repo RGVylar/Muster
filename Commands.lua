@@ -48,6 +48,13 @@ commands.help = function()
   for _, line in ipairs(L.HELP) do print("|cffffcc00Muster|r " .. line) end
 end
 
+-- Panel and minimap button (UI.lua)
+commands.options = function() if Muster.OpenOptions then Muster.OpenOptions() end end
+commands.opciones = commands.options
+commands.config = commands.options
+commands.panel = commands.options
+commands.minimap = function() if Muster.ToggleMinimap then Muster.ToggleMinimap() end end
+
 SLASH_MUSTER1 = "/muster"
 SLASH_MUSTER2 = "/mu"
 SLASH_MUSTER3 = "/naga" -- old name, kept out of habit

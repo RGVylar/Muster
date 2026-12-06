@@ -3,7 +3,8 @@
 ## Notes: Sets up your way of playing on any device: abilities, keys and screen layout (/muster)
 ## Notes-esES: Deja tu forma de jugar montada en cualquier aparato: habilidades, teclas y pantalla (/muster)
 ## Author: RGVylar and contributors
-## Version: 2.0
+## Version: 2.1
+## SavedVariables: MusterDB
 ## X-License: MIT
 ## X-Website: https://github.com/RGVylar/Muster
 
@@ -21,3 +22,4 @@ Devices/SteamDeck.lua
 Layouts/Default.lua
 
 Commands.lua
+UI.lua
