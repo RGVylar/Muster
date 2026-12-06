@@ -352,13 +352,18 @@ function Muster.ApplyFrames(name)
     local frame = _G[fname]
     local anchor = f.bar and BarFrame(f.bar.module, f.bar.index)
     -- Anchor to one of the bar's buttons when asked: a Bartender bar frame can be wider than its buttons
+    local target = anchor
     if anchor and f.bar.button and anchor.buttons and anchor.buttons[f.bar.button] then
-      anchor = anchor.buttons[f.bar.button]
+      target = anchor.buttons[f.bar.button]
+    elseif anchor and anchor.overlay then
+      -- The bar frame itself is 1x1 at its top-left corner: its real size is the overlay
+      -- (hidden while the bars are locked, but still placed and sized)
+      target = anchor.overlay
     end
     if frame and anchor and anchor:IsShown() then
       pcall(function()
         frame:ClearAllPoints()
-        frame:SetPoint(f.point, anchor, f.rel, f.x or 0, f.y or 0)
+        frame:SetPoint(f.point, target, f.rel, f.x or 0, f.y or 0)
       end)
     end
   end
