@@ -60,7 +60,7 @@ Everything above is also available without typing, which helps on the Steam Deck
 - **Minimap button**: left click opens the Muster options; right click opens a quick menu with every action; drag it to move it around the minimap.
 - **Options > AddOns > Muster**: the same actions as buttons, what Muster detects (class profile, Bartender4, gamepad mode) and a box to hide the minimap button.
 
-- **Options > AddOns > Muster > Buttons**: a sheet with what each of the 12 buttons does right now on every page (normal, stealth or stance, Shift, Alt), labelled with the Naga or Steam Deck button names. It is also the editor: drag a spell, macro or item onto a button to change it for your class (it stays when you run `/muster`), right click to put back the profile's choice. Changed buttons are marked with `*`.
+- **Options > AddOns > Muster > Buttons**: your Naga or Steam Deck drawn, with what each button does right now. Pick the layer at the top (normal, stealth or stance, Shift/LT, Alt/RT); fixed actions such as jump, interact or map are shown too. It is also the editor: drag a spell, macro or item onto a button to change it for your class (it stays when you run `/muster`), right click to put back the profile's choice. Changed buttons are marked with `*`.
 - **Options > AddOns > Muster > Share**: your button changes as one line of text, to copy and paste between players.
 
 Every button just runs the matching `/muster` command, so the commands keep working exactly as before.

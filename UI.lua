@@ -122,18 +122,24 @@ do
 end
 
 ---------------------------------------------------------------------------
--- Buttons panel: what each button does now, and the editor (drag to change, right click to reset)
+-- Buttons panel: the device drawn with what each button does on the chosen layer.
+-- It is also the editor: drag a spell, macro or item onto a button, right click to reset.
 ---------------------------------------------------------------------------
 local sheet = CreateFrame("Frame")
 sheet.name = L.UI_SHEET
 sheet.parent = "Muster"
 
-local ICON, GAP = 34, 4
+local ICON = 34
 local sheetDevice -- "naga" or "deck"
+local sheetPage   -- "main", "stealth", "shift", "alt" or a page number
+
+local function Profile()
+  local _, token = UnitClass("player")
+  return Muster.classes[token or ""], token
+end
 
 local function PageLabel(page)
-  local _, token = UnitClass("player")
-  local profile = Muster.classes[token or ""]
+  local profile = Profile()
   local names = profile and profile.pageNames
   if names and names[page] then return names[page] end
   if page == "main" then return L.PAGE_MAIN end
@@ -144,7 +150,7 @@ local function PageLabel(page)
   return L.PAGE_SLOT:format(tonumber(page) or 0)
 end
 
--- Pages to show: the profile's, in a fixed order
+-- Pages to offer: the profile's, in a fixed order
 local function SheetPages(profile)
   local set = { main = true, shift = true, alt = true }
   if profile then for page in pairs(Muster.GetBars(profile)) do set[page] = true end end
@@ -156,11 +162,6 @@ local function SheetPages(profile)
   for _, p in ipairs(nums) do out[#out + 1] = p end
   for _, p in ipairs({ "shift", "alt" }) do out[#out + 1] = p end
   return out
-end
-
-local function Profile()
-  local _, token = UnitClass("player")
-  return Muster.classes[token or ""], token
 end
 
 -- What is on the cursor, as a Muster "what"
@@ -182,101 +183,181 @@ local function CursorWhat(profile)
   end
 end
 
-local grids = {}
 local RefreshSheet
 
-local function Drop(page, btn, slot)
+local function Drop(btn, slot)
   if InCombatLockdown() then Muster.Print(L.COMBAT); ClearCursor(); return end
   local profile, token = Profile()
   local what = CursorWhat(profile)
   if not what then ClearCursor(); return end
   local o = Muster.Overrides(token or "?", true)
-  local key = tostring(page)
+  local key = tostring(sheetPage)
   o[key] = o[key] or {}
   o[key][btn] = what
   PlaceAction(slot)
   ClearCursor()
-  Muster.Print(L.EDIT_SAVED:format(btn, PageLabel(page)))
+  Muster.Print(L.EDIT_SAVED:format(btn, PageLabel(sheetPage)))
   RefreshSheet()
 end
 
-local function Reset(page, btn, slot)
+local function Reset(btn, slot)
   if InCombatLockdown() then Muster.Print(L.COMBAT); return end
   local profile, token = Profile()
   local o = Muster.Overrides(token or "?")
-  local key = tostring(page)
+  local key = tostring(sheetPage)
   if o and o[key] then o[key][btn] = nil end
-  local default = profile and profile.bars and profile.bars[page] and profile.bars[page][btn]
+  local default = profile and profile.bars and profile.bars[sheetPage] and profile.bars[sheetPage][btn]
   if default then Muster.PlaceWhat(profile, slot, default)
   else PickupAction(slot); ClearCursor() end
   ClearCursor()
-  Muster.Print(L.EDIT_RESET:format(btn, PageLabel(page)))
+  Muster.Print(L.EDIT_RESET:format(btn, PageLabel(sheetPage)))
   RefreshSheet()
 end
 
-local function MakeGrid(parent)
-  local g = CreateFrame("Frame", nil, parent)
-  g:SetSize(3 * (ICON + GAP), 4 * (ICON + GAP) + 18)
-  g.title = g:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-  g.title:SetPoint("TOPLEFT", 0, 0)
-  g.buttons = {}
-  for i = 1, 12 do
-    local b = CreateFrame("Button", nil, g)
-    b:SetSize(ICON, ICON)
-    local row, col = math.floor((i - 1) / 3), (i - 1) % 3
-    b:SetPoint("TOPLEFT", col * (ICON + GAP), -18 - row * (ICON + GAP))
-    b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.icon:SetAllPoints()
-    b.key = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmallGray")
-    b.key:SetPoint("TOPRIGHT", -1, -2)
-    b.mark = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    b.mark:SetPoint("BOTTOMLEFT", 2, 1)
-    b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    b.index = i
-    b:SetScript("OnReceiveDrag", function(self) Drop(g.page, self.index, self.slot) end)
-    b:SetScript("OnClick", function(self, mouse)
-      if mouse == "RightButton" then Reset(g.page, self.index, self.slot)
-      elseif GetCursorInfo() then Drop(g.page, self.index, self.slot) end
-    end)
-    b:SetScript("OnEnter", function(self)
-      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      if HasAction(self.slot) then GameTooltip:SetAction(self.slot) else GameTooltip:AddLine("-") end
-      GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    g.buttons[i] = b
-  end
-  return g
+-- The drawing area: device shapes, action-bar buttons and fixed actions (jump, interact...)
+local canvas = CreateFrame("Frame", nil, sheet)
+canvas:SetSize(560, 330)
+local pool = { shapes = {}, buttons = {}, actions = {} }
+
+local function Shape(i)
+  local t = pool.shapes[i]
+  if not t then t = canvas:CreateTexture(nil, "BACKGROUND"); pool.shapes[i] = t end
+  return t
 end
+
+local function SlotButton(i)
+  local b = pool.buttons[i]
+  if b then return b end
+  b = CreateFrame("Button", nil, canvas)
+  b:SetSize(ICON, ICON)
+  b:SetFrameLevel(canvas:GetFrameLevel() + 2)
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetAllPoints()
+  b.key = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmallGray")
+  b.key:SetPoint("TOPRIGHT", -1, -2)
+  b.mark = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  b.mark:SetPoint("BOTTOMLEFT", 2, 1)
+  b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  b:SetScript("OnReceiveDrag", function(self) Drop(self.index, self.slot) end)
+  b:SetScript("OnClick", function(self, mouse)
+    if mouse == "RightButton" then Reset(self.index, self.slot)
+    elseif GetCursorInfo() then Drop(self.index, self.slot) end
+  end)
+  b:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    if HasAction(self.slot) then GameTooltip:SetAction(self.slot) else GameTooltip:AddLine("-") end
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  pool.buttons[i] = b
+  return b
+end
+
+local function ActionLabel(i)
+  local f = pool.actions[i]
+  if f then return f end
+  f = CreateFrame("Frame", nil, canvas, BACKDROP)
+  f:SetSize(78, 30)
+  f:SetFrameLevel(canvas:GetFrameLevel() + 2)
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+      tile = true, tileSize = 8, edgeSize = 8, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+    f:SetBackdropColor(0, 0, 0, 0.8)
+  end
+  f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.text:SetPoint("TOPLEFT", 3, -3)
+  f.text:SetPoint("BOTTOMRIGHT", -3, 3)
+  f.text:SetWordWrap(true)
+  pool.actions[i] = f
+  return f
+end
+
+local function BindingName(binding)
+  return _G["BINDING_NAME_" .. binding] or binding
+end
+
+-- Draws a device with its diagram; falls back to a plain 3x4 grid for devices without one
+local function DrawDevice(dev, page)
+  local dia = dev.diagram or {
+    buttons = {}, shapes = {},
+  }
+  if not dev.diagram then
+    for i = 1, 12 do
+      local r, c = math.floor((i - 1) / 3), (i - 1) % 3
+      dia.buttons[i] = { x = 230 + c * 50, y = 40 + r * 50 }
+    end
+  end
+  for i, s in ipairs(dia.shapes or {}) do
+    local t = Shape(i)
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", canvas, "TOPLEFT", s.x, -s.y)
+    t:SetSize(s.w, s.h)
+    t:SetColorTexture(s.r or 0.2, s.g or 0.2, s.b or 0.2, s.a or 1)
+    t:Show()
+  end
+  for i = #(dia.shapes or {}) + 1, #pool.shapes do pool.shapes[i]:Hide() end
+
+  local profile, token = Profile()
+  local o = (Muster.Overrides(token or "?") or {})[tostring(page)] or {}
+  local first = Muster.FirstSlot(page)
+  local labels = dev.labels or {}
+  local n = 0
+  for i = 1, 12 do
+    local pos = dia.buttons[i]
+    if pos then
+      n = n + 1
+      local b = SlotButton(n)
+      b.index, b.slot = i, first + i - 1
+      b:ClearAllPoints()
+      b:SetPoint("CENTER", canvas, "TOPLEFT", pos.x, -pos.y)
+      b.icon:SetTexture(GetActionTexture(b.slot) or "Interface\\Buttons\\UI-Quickslot")
+      b.key:SetText(labels[i] or tostring(i))
+      b.mark:SetText(o[i] and "*" or "")
+      b:Show()
+    end
+  end
+  for i = n + 1, #pool.buttons do pool.buttons[i]:Hide() end
+
+  local k = 0
+  for _, a in ipairs(dev.actions or {}) do
+    local pos = dia.actions and dia.actions[a[1]]
+    if pos then
+      k = k + 1
+      local f = ActionLabel(k)
+      f:ClearAllPoints()
+      f:SetPoint("CENTER", canvas, "TOPLEFT", pos.x, -pos.y)
+      f.text:SetText((pos.label and (pos.label .. ": ") or "") .. BindingName(a[2]))
+      f:Show()
+    end
+  end
+  for i = k + 1, #pool.actions do pool.actions[i]:Hide() end
+end
+
+local tabs = {}
 
 RefreshSheet = function()
   if not sheet:IsShown() then return end
-  local profile, token = Profile()
-  local o = Muster.Overrides(token or "?") or {}
-  local dev = Muster.devices[sheetDevice or "naga"] or {}
-  local labels = dev.labels or {}
+  local profile = Profile()
   local pages = SheetPages(profile)
+  local found = false
+  for _, p in ipairs(pages) do if p == sheetPage then found = true end end
+  if not found then sheetPage = pages[1] end
   for i, page in ipairs(pages) do
-    local g = grids[i] or MakeGrid(sheet)
-    grids[i] = g
-    local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
-    g:ClearAllPoints()
-    g:SetPoint("TOPLEFT", sheet.anchor, "BOTTOMLEFT", col * (3 * (ICON + GAP) + 40), -16 - row * (4 * (ICON + GAP) + 40))
-    g.page = page
-    g.title:SetText(PageLabel(page))
-    local first = Muster.FirstSlot(page)
-    local changed = o[tostring(page)] or {}
-    for b = 1, 12 do
-      local btn = g.buttons[b]
-      btn.slot = first + b - 1
-      btn.icon:SetTexture(GetActionTexture(btn.slot) or "Interface\\Buttons\\UI-Quickslot")
-      btn.key:SetText(labels[b] or tostring(b))
-      btn.mark:SetText(changed[b] and "*" or "")
+    local t = tabs[i]
+    if not t then
+      t = CreateFrame("Button", nil, sheet, "UIPanelButtonTemplate")
+      t:SetSize(110, 22)
+      t:SetPoint("TOPLEFT", sheet.tabAnchor, "BOTTOMLEFT", (i - 1) * 114, -8)
+      tabs[i] = t
     end
-    g:Show()
+    t:SetText(PageLabel(page))
+    t:SetScript("OnClick", function() sheetPage = page; RefreshSheet() end)
+    if page == sheetPage then t:LockHighlight() else t:UnlockHighlight() end
+    t:Show()
   end
-  for i = #pages + 1, #grids do grids[i]:Hide() end
+  for i = #pages + 1, #tabs do tabs[i]:Hide() end
+  DrawDevice(Muster.devices[sheetDevice or "naga"] or {}, sheetPage)
 end
 
 do
@@ -291,7 +372,8 @@ do
   deck:SetPoint("LEFT", naga, "RIGHT", 8, 0)
   deck:SetText(L.UI_DECK_KEYS)
   deck:SetScript("OnClick", function() sheetDevice = "deck"; RefreshSheet() end)
-  sheet.anchor = naga
+  sheet.tabAnchor = naga
+  canvas:SetPoint("TOPLEFT", naga, "BOTTOMLEFT", 0, -44)
 
   sheet:SetScript("OnShow", function()
     sheetDevice = sheetDevice or (Muster.DetectDevice() == "deck" and "deck" or "naga")
