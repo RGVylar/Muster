@@ -67,6 +67,7 @@ Every button just runs the matching `/muster` command, so the commands keep work
 
 ## Also automatic
 
+- Button hotkeys stay short: with gamepad mode on they show the gamepad key (`X`, `LT+X`, `RT+D^`, and `L4`-`R5` for the Deck back buttons); with it off, the keyboard or Naga key.
 - Commands that change bars or keys wait until combat ends instead of failing.
 - Bandage and potion macros refresh when your bags change.
 - Before every change Muster keeps a copy, so `/muster deshacer` can bring it back.
