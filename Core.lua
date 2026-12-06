@@ -312,6 +312,7 @@ function Muster.ApplyLayout(name)
   if not _G.Bartender4 then Muster.Print(L.NO_BARTENDER); return end
   local done, n = {}, 0
   ApplyBars(layout, done)
+  if Muster.ApplyShapes then Muster.ApplyShapes(Muster.LayoutShapes(layout)) end
   MusterDB = MusterDB or {}
   MusterDB.lastLayout = name
   for _ in pairs(done) do n = n + 1 end
