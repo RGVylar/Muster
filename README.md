@@ -40,7 +40,7 @@ Muster places bars through [Bartender4](https://www.curseforge.com/wow/addons/ba
 `/muster`, `/mu` or `/naga` (the old name still works):
 
 - `/muster`: places your class abilities and macros (bar 1 normal and in stealth or form, Shift layer, Alt layer) and binds the Naga keys.
-- `/muster ui [layout]`: positions the Bartender4 bars. Without a name it uses `home`; `/muster ui deck` fits the Steam Deck screen and lays the buttons out like the Deck itself (d-pad left, X Y B RB right, back buttons underneath; the LT and RT bars the same, smaller, on each side).
+- `/muster ui [layout]`: positions the Bartender4 bars. Without a name it uses `home`; `/muster ui deck` fits the Steam Deck screen with a 4x3 grid per bar, one row per group of buttons (X Y B RB / d-pad / back buttons), and the LT and RT bars smaller on each side.
 - `/muster check`: lists which bars or frames fall off screen, and by how much.
 - `/muster mando` (or `/muster gamepad`): binds the gamepad. LT = Shift and RT = Alt (CVars `GamePadEmulateShift`/`GamePadEmulateAlt`). A jump, LB next enemy, L3 interact, R3 autorun, Start game menu, Select map, RT+Select bags. The Deck's back buttons send 9, 0, - and = through Steam Input.
 - `/muster mando off`: turns gamepad mode off again (WoW keeps it in your account, so it follows you from the Deck to your PC).

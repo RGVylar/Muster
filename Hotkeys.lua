@@ -1,6 +1,7 @@
 -- Short hotkey text on the action buttons of Bartender4 (LibActionButton-1.0).
 -- Gamepad bindings such as SHIFT-PAD3 do not fit on a button and showed as "S...".
--- With gamepad mode on, a button shows its gamepad key ("X", "LT+X"); otherwise its keyboard key,
+-- With gamepad mode on, a button shows its gamepad button ("X", also on the LT and RT bars);
+-- otherwise its keyboard key,
 -- so the Naga keys still show at home even if the gamepad is also bound.
 local Muster = _G.Muster
 
@@ -41,8 +42,11 @@ end
 -- The trigger that emulates each modifier, as set by /muster mando
 local MOD_CVARS = { SHIFT = "GamePadEmulateShift", ALT = "GamePadEmulateAlt", CTRL = "GamePadEmulateCtrl" }
 
+-- Only the base button: the side bars already say which trigger they are (left LT, right RT),
+-- and "X" fits their smaller buttons where "LT+X" did not.
 local function ShortPad(key)
-  local mods, base = Split(key)
+  local _, base = Split(key)
+  local mods = {}
   local parts = {}
   for _, m in ipairs(mods) do
     local pad = MOD_CVARS[m] and CVar(MOD_CVARS[m])
@@ -83,12 +87,7 @@ local function DeviceLabel(target, key)
   for _, b in ipairs(deck.buttons or {}) do if b[2] == i then return nil end end -- it has a pad key
   local label = deck.labels[i]
   if not label then return nil end
-  local prefix = ""
-  for _, m in ipairs(mods) do
-    local pad = MOD_CVARS[m] and CVar(MOD_CVARS[m])
-    prefix = prefix .. ((pad and PAD_NAMES[pad]) or m:sub(1, 1)) .. "+"
-  end
-  return prefix .. label
+  return label
 end
 
 local function GetHotkey(self)

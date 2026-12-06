@@ -4,28 +4,29 @@
 -- A layout can start from another one with base = "name" and change only some bars.
 -- clamp = true moves anything that falls off screen back inside afterwards.
 -- center = true on a bar measures it after placing it and centres it horizontally on the screen.
--- shape = "name" lays out an action bar's buttons as in Muster.SHAPES (Shapes.lua) instead of a grid.
+-- rows = n sets how many rows of buttons an action bar has (12 buttons: 4 rows = 3 wide, 3 rows = 4 wide).
+-- x and y count in the bar's own scale: a bar at scale 0.8 needs x / 0.8 and y / 0.8 to land at x, y.
 local Muster = _G.Muster
 
 Muster.RegisterLayout("home", {
   bars = {
-    { module = "ActionBars", index = 1, point = "BOTTOM", x = -71,  y = 215, scale = 1 }, -- 3x4 Naga block
-    { module = "ActionBars", index = 5, point = "BOTTOM", x = -262, y = 215, scale = 1 }, -- Shift layer, left
-    { module = "ActionBars", index = 6, point = "BOTTOM", x = 120,  y = 215, scale = 1 }, -- Alt layer, right
+    { module = "ActionBars", index = 1, point = "BOTTOM", x = -71,  y = 215, scale = 1, rows = 4 }, -- 3x4 Naga block
+    { module = "ActionBars", index = 5, point = "BOTTOM", x = -262, y = 215, scale = 1, rows = 4 }, -- Shift layer, left
+    { module = "ActionBars", index = 6, point = "BOTTOM", x = 120,  y = 215, scale = 1, rows = 4 }, -- Alt layer, right
     { module = "StatusTrackingBar",     point = "BOTTOM", x = -596, y = 18, center = true }, -- centred by measuring it
     { module = "BagBar",                point = "BOTTOMRIGHT", x = -235, y = 40, scale = 0.7 },
   },
 })
 
--- Steam Deck screen (1280x800, 16:10): the UI is narrower than on a 16:9 monitor.
+-- Steam Deck and gamepad play: a grid 4 wide and 3 high, one row per group of Deck buttons:
+--   X  Y  B  RB  /  D^ D> Dv D<  /  L4 R4 L5 R5
+-- The LT bar (left) and RT bar (right) the same at 80 %, close beside it. The XP bar stays centred.
 Muster.RegisterLayout("deck", {
   base = "home",
-  -- The three bars take the shape of the Deck (Shapes.lua): d-pad left, X Y B RB right, back buttons
-  -- underneath. 310 wide; the LT and RT bars at 75 % on each side. The XP bar stays centred.
   bars = {
-    { module = "ActionBars", index = 1, point = "BOTTOM", x = -155, y = 215, scale = 1,    shape = "deck" },
-    { module = "ActionBars", index = 5, point = "BOTTOM", x = -407, y = 215, scale = 0.75, shape = "deck" }, -- LT
-    { module = "ActionBars", index = 6, point = "BOTTOM", x = 175,  y = 215, scale = 0.75, shape = "deck" }, -- RT
+    { module = "ActionBars", index = 1, point = "BOTTOM", x = -78,  y = 215, scale = 1,   rows = 3, center = true },
+    { module = "ActionBars", index = 5, point = "BOTTOM", x = -266, y = 269, scale = 0.8, rows = 3 }, -- LT
+    { module = "ActionBars", index = 6, point = "BOTTOM", x = 110,  y = 269, scale = 0.8, rows = 3 }, -- RT
   },
   clamp = true,
 })

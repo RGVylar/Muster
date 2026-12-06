@@ -226,11 +226,12 @@ local function BarFrame(module, index)
   return mod.bar
 end
 
-local function SetPos(bar, point, x, y, scale)
+local function SetPos(bar, point, x, y, scale, rows)
   if not (bar and bar.config and bar.config.position and bar.LoadPosition) then return false end
   local p = bar.config.position
   p.point, p.x, p.y = point, x, y
   if scale then p.scale = scale end
+  if rows and bar.SetRows then bar:SetRows(rows) end
   bar:LoadPosition()
   return true
 end
@@ -296,7 +297,7 @@ local function ApplyBars(layout, done)
   if layout.base and Muster.layouts[layout.base] then ApplyBars(Muster.layouts[layout.base], done) end
   for _, b in ipairs(layout.bars or {}) do
     local frame = BarFrame(b.module, b.index)
-    if SetPos(frame, b.point, b.x, b.y, b.scale) then
+    if SetPos(frame, b.point, b.x, b.y, b.scale, b.rows) then
       done[frame] = true
       if b.center then Muster.CenterBar(frame) end
     end
@@ -312,7 +313,6 @@ function Muster.ApplyLayout(name)
   if not _G.Bartender4 then Muster.Print(L.NO_BARTENDER); return end
   local done, n = {}, 0
   ApplyBars(layout, done)
-  if Muster.ApplyShapes then Muster.ApplyShapes(Muster.LayoutShapes(layout)) end
   MusterDB = MusterDB or {}
   MusterDB.lastLayout = name
   for _ in pairs(done) do n = n + 1 end
