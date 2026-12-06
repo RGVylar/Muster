@@ -27,6 +27,9 @@ Si tienes la carpeta antigua `NagaPicaro`, bórrala: los dos addons a la vez cho
 
 - `/muster`: coloca habilidades y macros (barra 1 normal y en sigilo, barra 5 = Shift, barra 6 = Alt) y asigna las teclas 1-9, 0, - y = (también ' y ¡ del teclado español).
 - `/muster ui`: coloca las barras de Bartender4 como en el PC de casa.
+- `/muster ui deck`: las mismas barras y, después, mete dentro de la pantalla lo que se salga (Steam Deck, 1280x800); la barra de experiencia va centrada abajo. En casa se vuelve con `/muster ui`.
+- `/muster check`: dice qué barras o marcos se salen de la pantalla y cuánto.
+- `/muster mando`: asigna los botones del mando (modo mando nativo de WoW) a las mismas barras. LT = Shift y RT = Alt (CVars `GamePadEmulateShift`/`GamePadEmulateAlt`). A saltar, LB siguiente enemigo, L3 interactuar, R3 correr automático, Start menú, Select mapa, RT+Select bolsas. Los botones traseros de la Deck mandan 9, 0, - y = desde Steam Input.
 
 ## Teclas del Naga
 

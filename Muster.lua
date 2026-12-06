@@ -205,13 +205,133 @@ local function UI()
   print("|cffffcc00Muster:|r barras recolocadas (" .. ok .. "/5).")
 end
 
+-- Pantalla de la Deck (1280x800, 16:10): la UI mide menos de ancho que en casa.
+-- Todas las barras de Bartender que se usan, con un nombre legible
+local function AllBars()
+  local BT, list = _G.Bartender4, {}
+  if not BT then return list end
+  local AB = BT:GetModule("ActionBars", true)
+  if AB and AB.actionbars then
+    for i, bar in pairs(AB.actionbars) do list[#list + 1] = { "Barra " .. i, bar } end
+  end
+  for name, mod in BT:IterateModules() do
+    if mod.bar then list[#list + 1] = { name, mod.bar } end
+  end
+  return list
+end
+
+-- Cuanto se sale un marco de la pantalla (en unidades de UIParent). 0 = cabe
+local function Overflow(f)
+  if not (f and f.IsShown and f:IsShown() and f:GetLeft()) then return nil end
+  local k = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
+  local W, H = UIParent:GetWidth(), UIParent:GetHeight()
+  local l, r, b, t = f:GetLeft() * k, f:GetRight() * k, f:GetBottom() * k, f:GetTop() * k
+  local dx = (l < 0 and -l) or (r > W and W - r) or 0
+  local dy = (b < 0 and -b) or (t > H and H - t) or 0
+  return dx, dy
+end
+
+-- Mete dentro de la pantalla las barras de Bartender que se salgan
+local function Clamp()
+  local moved = {}
+  for _, e in ipairs(AllBars()) do
+    local bar = e[2]
+    local dx, dy = Overflow(bar)
+    if dx and (dx ~= 0 or dy ~= 0) and bar.config and bar.config.position then
+      local p = bar.config.position
+      p.x, p.y = p.x + dx + (dx > 0 and 4 or dx < 0 and -4 or 0), p.y + dy + (dy > 0 and 4 or dy < 0 and -4 or 0)
+      bar:LoadPosition()
+      moved[#moved + 1] = e[1]
+    end
+  end
+  return moved
+end
+
+-- /muster ui deck: las mismas barras que en casa y, despues, lo que se salga se mete dentro
+local function UIDeck()
+  UI()
+  local BT = _G.Bartender4
+  local SB = BT and BT:GetModule("StatusTrackingBar", true)
+  -- La barra de experiencia va centrada abajo, bajo el bloque del Naga
+  if SB then SetPos(SB.bar, "BOTTOM", 0, 18) end
+  local moved = Clamp()
+  print("|cffffcc00Muster:|r perfil Deck aplicado" .. (#moved > 0 and (". Recolocadas: " .. table.concat(moved, ", ")) or "") .. ". En casa vuelve con /muster ui.")
+end
+
+-- /muster check: dice que se sale de la pantalla (barras y marcos de Blizzard/addons)
+local CHECK_FRAMES = { "PlayerFrame", "TargetFrame", "FocusFrame", "MinimapCluster", "ChatFrame1",
+  "ObjectiveTrackerFrame", "QuestWatchFrame", "BuffFrame", "CastingBarFrame", "PlayerCastingBarFrame",
+  "MicroMenuContainer", "BagsBar", "MainStatusTrackingBarContainer", "Questie_BaseFrame", "RXPFrame",
+  "TomTomCrazyArrow" }
+
+local function Check()
+  local W, H = UIParent:GetWidth(), UIParent:GetHeight()
+  print(("|cffffcc00Muster:|r pantalla %dx%d px, UI %.0fx%.0f, escala %.2f"):format(
+    GetPhysicalScreenSize and select(1, GetPhysicalScreenSize()) or 0, GetPhysicalScreenSize and select(2, GetPhysicalScreenSize()) or 0,
+    W, H, UIParent:GetEffectiveScale()))
+  local bad = 0
+  local function test(name, f)
+    local dx, dy = Overflow(f)
+    if dx and (dx ~= 0 or dy ~= 0) then
+      bad = bad + 1
+      print(("  |cffff4444se sale:|r %s (%.0f horizontal, %.0f vertical)"):format(name, math.abs(dx), math.abs(dy)))
+    end
+  end
+  for _, e in ipairs(AllBars()) do test(e[1], e[2]) end
+  for _, n in ipairs(CHECK_FRAMES) do test(n, _G[n]) end
+  print("|cffffcc00Muster:|r " .. (bad == 0 and "todo cabe en pantalla." or (bad .. " marco(s) fuera. Prueba /muster ui deck.")))
+end
+
+-- /muster mando: botones del mando de la Deck -> las mismas barras que el Naga.
+-- LT y RT hacen de Shift y Alt de verdad (CVars de WoW), asi SHIFT-/ALT- llevan a las barras 5 y 6.
+-- Los botones traseros L4 R4 L5 R5 los manda Steam Input como teclas 9 0 - =, que ya asigna /muster.
+local PAD_SLOTS = {
+  PAD3 = 1, PAD4 = 2, PAD2 = 3, PADRSHOULDER = 4,          -- X Y B RB
+  PADDUP = 5, PADDRIGHT = 6, PADDDOWN = 7, PADDLEFT = 8,   -- cruceta
+}
+local PAD_ACTIONS = {
+  { "PAD1", "JUMP" },                                  -- A: saltar
+  { "PADLSHOULDER", "TARGETNEARESTENEMY" },            -- LB: siguiente enemigo
+  { "PADLSTICK", "INTERACTTARGET", "INTERACTMOUSEOVER" }, -- L3: interactuar con el objetivo
+  { "PADRSTICK", "TOGGLEAUTORUN" },                    -- R3: correr automatico
+  { "PADFORWARD", "TOGGLEGAMEMENU" },                  -- Start: menu
+  { "PADBACK", "TOGGLEWORLDMAP" },                     -- Select: mapa
+  { "ALT-PADBACK", "OPENALLBAGS" },                    -- RT + Select: bolsas
+}
+
+local function Mando()
+  if InCombatLockdown() then print("|cffffcc00Muster:|r sal de combate primero."); return end
+  for k, v in pairs({ GamePadEnable = "1", GamePadEmulateShift = "PADLTRIGGER",
+                      GamePadEmulateAlt = "PADRTRIGGER", GamePadEmulateCtrl = "none",
+                      GamePadCursorAutoEnable = "0" }) do
+    pcall(SetCVar, k, v)
+  end
+  for key, i in pairs(PAD_SLOTS) do
+    SetBinding(key, "ACTIONBUTTON" .. i)
+    SetBinding("SHIFT-" .. key, "MULTIACTIONBAR2BUTTON" .. i)
+    SetBinding("ALT-" .. key, "MULTIACTIONBAR1BUTTON" .. i)
+  end
+  local failed = {}
+  for _, a in ipairs(PAD_ACTIONS) do
+    local ok = SetBinding(a[1], a[2])
+    if not ok and a[3] then ok = SetBinding(a[1], a[3]) end
+    if not ok then failed[#failed + 1] = a[1] .. "=" .. a[2] end
+  end
+  local KB = C_KeyBindings or {}
+  local getSet = GetCurrentBindingsSet or KB.GetCurrentBindingsSet
+  local save = SaveBindings or KB.SaveBindings
+  if save then save((getSet and getSet()) or 1) end
+  print("|cffffcc00Muster:|r mando listo. LT = capa Shift (izquierda), RT = capa Alt (derecha), L3 interactuar, R3 correr.")
+  if #failed > 0 then print("|cffff4444Muster:|r no se pudo asignar: " .. table.concat(failed, ", ")) end
+end
+
 SLASH_MUSTER1 = "/muster"
 SLASH_MUSTER2 = "/mu"
 SLASH_MUSTER3 = "/naga" -- nombre antiguo, se mantiene por costumbre
 SlashCmdList.MUSTER = function(msg)
   msg = (msg or ""):lower():gsub("%s+", "")
   -- Si algo falla, se avisa en el chat en vez de cortar el comando (eso dejaba el texto sin borrar)
-  local fn = (msg == "ui") and UI or Run
+  local fn = (msg == "ui") and UI or (msg == "uideck") and UIDeck or (msg == "check") and Check or (msg == "mando") and Mando or Run
   -- Se ejecuta un instante despues, cuando el chat ya se ha cerrado y limpiado
   local function Go()
     local ok, err = pcall(fn)
