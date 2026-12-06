@@ -86,6 +86,9 @@ commands.aprender = function(arg)
 end
 commands.learn = commands.aprender
 
+commands.graficos = function(arg) Muster.ApplyGraphics(arg ~= "" and arg or "deck") end
+commands.graphics = commands.graficos
+
 -- Commands that change bars, keys or settings: undo can bring back what was there,
 -- and in combat they wait until it ends.
 local CHANGES = { [""] = true, ui = true, uideck = true, mando = true, gamepad = true, keys = true,

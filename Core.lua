@@ -280,11 +280,26 @@ local function Clamp()
   return moved
 end
 
+-- Centres a bar horizontally by measuring it, whatever its width or the screen size
+function Muster.CenterBar(bar)
+  local m = bar and bar.overlay
+  if not (m and m.GetLeft and m:GetLeft() and bar.config and bar.config.position) then return end
+  local k = m:GetEffectiveScale() / UIParent:GetEffectiveScale()
+  local dx = UIParent:GetWidth() / 2 - (m:GetLeft() + m:GetRight()) / 2 * k
+  if math.abs(dx) > 0.5 then
+    bar.config.position.x = bar.config.position.x + dx
+    bar:LoadPosition()
+  end
+end
+
 local function ApplyBars(layout, done)
   if layout.base and Muster.layouts[layout.base] then ApplyBars(Muster.layouts[layout.base], done) end
   for _, b in ipairs(layout.bars or {}) do
     local frame = BarFrame(b.module, b.index)
-    if SetPos(frame, b.point, b.x, b.y, b.scale) then done[frame] = true end
+    if SetPos(frame, b.point, b.x, b.y, b.scale) then
+      done[frame] = true
+      if b.center then Muster.CenterBar(frame) end
+    end
   end
 end
 

@@ -52,6 +52,7 @@ Muster places bars through [Bartender4](https://www.curseforge.com/wow/addons/ba
 - `/muster aprender [ask|auto|off]` (or `learn`): what to do when you learn a new spell or rank: ask before placing it (default), place it on its own, or nothing. It only fills empty buttons or upgrades the same spell, never something you put there yourself.
 - `/muster options` (or `opciones`, `config`): opens the Muster panel in Options > AddOns.
 - `/muster minimap`: shows or hides the minimap button.
+- `/muster graficos deck|tv|antes` (or `graphics`): lighter graphics for the Steam Deck (`deck` for its screen, `tv` adds a 77 % render scale for a 1080p screen); `antes` puts back the settings from before. Graphics live in each computer's Config.wtf, so this never changes another PC.
 
 ## Interface
 
