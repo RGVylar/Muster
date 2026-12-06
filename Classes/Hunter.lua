@@ -47,9 +47,11 @@ Muster.RegisterClass("HUNTER", {
   -- melee abilities and traps to the easy buttons. Switch with /muster estilo or the panel.
   defaultVariant = "distancia",
   variants = {
-    distancia = { name = "A distancia / Ranged" },
+    distancia = { name = "A distancia / Ranged",
+      desc = "Disparos y picaduras en los botones fáciles / Shots and stings on the easy buttons" },
     cuerpo = {
       name = "Cuerpo a cuerpo / Melee",
+      desc = "Raptor, Mangosta y Cortar alas primero; trampas en Shift / Melee first, traps on Shift",
       bars = {
         main = {
           [1] = "m:H-Raptor",  [2] = "mangosta",   [3] = "alas",

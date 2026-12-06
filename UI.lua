@@ -132,42 +132,69 @@ do
     { L.UI_RELOAD, "reload" },
   }, 190, 30, -14)
 
-  -- Style of play, only for classes that have more than one
-  local style = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-  style:SetSize(300, 24)
-  style:SetPoint("TOPLEFT", main, "BOTTOMLEFT", 0, -8)
-  local function StyleKeys(profile)
-    local keys = {}
-    for k in pairs(profile.variants) do keys[#keys + 1] = k end
-    table.sort(keys)
-    return keys
-  end
+  -- Style of play: the class's styles as radio buttons, only for classes that have more than one
+  local styleBox = CreateFrame("Frame", nil, panel)
+  styleBox:SetPoint("TOPLEFT", main, "BOTTOMLEFT", 0, -6)
+  styleBox:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
+  styleBox:SetHeight(1)
+  local hStyle = Section(styleBox, L.UI_SEC_STYLE, styleBox, -4)
+  hStyle:ClearAllPoints()
+  hStyle:SetPoint("TOPLEFT", styleBox, "TOPLEFT", 0, -10)
+  local styleDesc = styleBox:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  styleDesc:SetPoint("RIGHT", styleBox, "RIGHT", 0, 0)
+  styleDesc:SetJustifyH("LEFT")
+  local styleRadios = {}
+
   local function ShowStyle()
     local _, token = UnitClass("player")
     local profile = Muster.classes[token or ""]
-    if not (profile and profile.variants) then style:Hide(); return end
-    local v = Muster.Variant(profile)
-    style:SetText(L.UI_STYLE:format(v and (profile.variants[v].name or v) or "-"))
-    style:Show()
+    for _, r in ipairs(styleRadios) do r:Hide(); r.label:Hide() end
+    if not (profile and profile.variants) then styleBox:SetHeight(1); styleBox:Hide(); return end
+    local keys = {}
+    for k in pairs(profile.variants) do keys[#keys + 1] = k end
+    table.sort(keys)
+    local cur = Muster.Variant(profile)
+    local prev
+    for i, key in ipairs(keys) do
+      local r = styleRadios[i]
+      if not r then
+        r = CreateFrame("CheckButton", nil, styleBox, "UIRadioButtonTemplate")
+        local label = r.text or r.Text
+        if type(label) ~= "table" then
+          label = styleBox:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+          label:SetPoint("LEFT", r, "RIGHT", 4, 0)
+        end
+        r.label = label
+        styleRadios[i] = r
+      end
+      r:ClearAllPoints()
+      if prev then r:SetPoint("LEFT", prev.label, "RIGHT", 20, 0)
+      else r:SetPoint("TOPLEFT", hStyle, "BOTTOMLEFT", 0, -6) end
+      r.label:SetText(profile.variants[key].name or key)
+      r:SetChecked(key == cur)
+      r:SetScript("OnClick", function()
+        Run("estilo " .. key)
+        C_Timer.After(0.3, ShowStyle)
+      end)
+      r:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine("/muster estilo " .. key, 1, 1, 1); GameTooltip:Show()
+      end)
+      r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      r:Show(); r.label:Show()
+      prev = r
+    end
+    local d = cur and profile.variants[cur].desc
+    styleDesc:ClearAllPoints()
+    styleDesc:SetPoint("TOPLEFT", styleRadios[1], "BOTTOMLEFT", 2, -4)
+    styleDesc:SetPoint("RIGHT", styleBox, "RIGHT", 0, 0)
+    styleDesc:SetText(d or "")
+    styleBox:SetHeight(d and 70 or 56)
+    styleBox:Show()
   end
-  style:SetScript("OnClick", function()
-    local _, token = UnitClass("player")
-    local profile = Muster.classes[token or ""]
-    if not (profile and profile.variants) then return end
-    local keys, cur = StyleKeys(profile), Muster.Variant(profile)
-    local nextKey = keys[1]
-    for i, k in ipairs(keys) do if k == cur then nextKey = keys[i % #keys + 1] end end
-    Run("estilo " .. nextKey)
-    C_Timer.After(0.3, ShowStyle)
-  end)
-  style:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine("/muster estilo", 1, 1, 1); GameTooltip:Show()
-  end)
-  style:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
   -- Screen
   local checkText
-  local hScreen = Section(panel, L.UI_SEC_SCREEN, style, -20)
+  local hScreen = Section(panel, L.UI_SEC_SCREEN, styleBox, -14)
   local screen = Row(panel, hScreen, {
     { L.UI_DEV_HOME_SHORT, "ui home" },
     { L.UI_DEV_DECK, "ui deck" },
@@ -228,6 +255,16 @@ do
     radios[m] = r
     prevR = r
   end
+
+  local review = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+  review:SetSize(200, 22)
+  review:SetPoint("LEFT", prevR.label, "RIGHT", 24, 0)
+  review:SetText(L.UI_REVIEW)
+  review:SetScript("OnClick", function() Run("revisar") end)
+  review:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine("/muster revisar", 1, 1, 1); GameTooltip:Show()
+  end)
+  review:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
   local frames = Check(panel, L.UI_FRAMES, radios.ask, -4, -8)
   frames:SetScript("OnClick", function(self)
@@ -638,13 +675,30 @@ local function MenuItems()
   local items = {
     { L.UI_PLACE_ALL, "" },
     { L.UI_UNDO, "deshacer" },
+    { L.UI_REVIEW, "revisar" },
   }
+  -- Other styles of play, if the class has them
+  local _, token = UnitClass("player")
+  local profile = Muster.classes[token or ""]
+  if profile and profile.variants then
+    local cur, keys = Muster.Variant(profile), {}
+    for k in pairs(profile.variants) do keys[#keys + 1] = k end
+    table.sort(keys)
+    for _, k in ipairs(keys) do
+      if k ~= cur then items[#items + 1] = { L.UI_STYLE:format(profile.variants[k].name or k), "estilo " .. k } end
+    end
+  end
   if Muster.DetectDevice() == "deck" then
     items[#items + 1] = { L.UI_GFX_DECK, "graficos deck" }
     items[#items + 1] = { L.UI_GFX_TV, "graficos tv" }
-  else
-    items[#items + 1] = { L.UI_CHECK, "check" }
   end
+  -- Gamepad on or off by hand (the Deck on a TV is detected as home)
+  if GetCVar("GamePadEnable") == "1" then
+    items[#items + 1] = { L.UI_GAMEPAD_OFF, "mando off" }
+  else
+    items[#items + 1] = { L.UI_GAMEPAD, "mando" }
+  end
+  items[#items + 1] = { L.UI_CHECK, "check" }
   items[#items + 1] = { L.UI_RELOAD, "reload" }
   items[#items + 1] = { L.UI_OPTIONS, nil, function() Muster.OpenOptions() end }
   return items

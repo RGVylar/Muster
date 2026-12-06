@@ -168,10 +168,18 @@ StaticPopupDialogs["MUSTER_LEARN"] = {
   timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
 }
 
-function Muster.CheckLearned()
-  if not DB().used or DB().learn == "off" or InCombatLockdown() then return end
+-- force: checking because the player asked (a button or /muster revisar), not on its own:
+-- it runs even if Muster has not been used yet or new spells are set to "do nothing"
+function Muster.CheckLearned(force)
+  if InCombatLockdown() then if force then Muster.Print(L.COMBAT) end return end
+  if not force and (not DB().used or DB().learn == "off") then return end
   local list, profile = Muster.PendingUpdates()
-  if #list == 0 then return end
+  if #list == 0 then if force then Muster.Print(L.LEARN_NONE) end return end
+  if force and DB().learn == "off" then
+    local dlg = StaticPopup_Show("MUSTER_LEARN", L.LEARN_ASK:format(Names(list)))
+    if dlg then dlg.data = { list = list, profile = profile } end
+    return
+  end
   if DB().learn == "auto" then
     Muster.ApplyUpdates(list, profile)
   else

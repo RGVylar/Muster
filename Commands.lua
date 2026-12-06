@@ -113,9 +113,13 @@ commands.aprender = function(arg)
   local db = Muster.DB()
   if arg == "auto" or arg == "ask" or arg == "off" then db.learn = arg end
   Muster.Print(L.LEARN_STATE:format(L["MODE_" .. db.learn:upper()]))
-  if arg == "" then Muster.CheckLearned() end
+  if arg == "" then Muster.CheckLearned(true) end
 end
 commands.learn = commands.aprender
+
+-- /muster revisar: look now for spells you know that the profile would place, and offer them
+commands.revisar = function() Muster.CheckLearned(true) end
+commands.review = commands.revisar
 
 commands.graficos = function(arg) Muster.ApplyGraphics(arg ~= "" and arg or "deck") end
 commands.graphics = commands.graficos
