@@ -8,3 +8,8 @@ ignore:
   - .github
   - .pkgmeta
   - .gitignore
+
+# CurseForge relations, set on every upload: Muster works best with Bartender4 (bar layouts and
+# short gamepad key labels) but does not need it.
+optional-dependencies:
+  - bartender4

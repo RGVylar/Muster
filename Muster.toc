@@ -6,6 +6,7 @@
 ## Version: 3.21
 ## IconTexture: Interface\AddOns\Muster\Media\Icon
 ## SavedVariables: MusterDB
+## OptionalDeps: Bartender4
 ## X-License: MIT
 ## X-Website: https://github.com/RGVylar/Muster
 ## X-Curse-Project-ID: 1856837
