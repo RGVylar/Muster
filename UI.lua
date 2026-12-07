@@ -260,8 +260,9 @@ do
   local gfx = Row(panel, hGfx, {
     { L.UI_DEV_DECK, "graficos deck" },
     { L.UI_GFX_TV_SHORT, "graficos tv" },
+    { L.UI_GFX_MAX_SHORT, "graficos max" },
     { L.UI_GFX_BEFORE_SHORT, "graficos antes" },
-  }, 150)
+  }, 140)
 
   -- Settings
   local hSet = Section(panel, L.UI_SEC_SETTINGS, gfx, -18)
@@ -736,6 +737,8 @@ local function MenuItems()
   if Muster.DetectDevice() == "deck" then
     items[#items + 1] = { L.UI_GFX_DECK, "graficos deck" }
     items[#items + 1] = { L.UI_GFX_TV, "graficos tv" }
+  else
+    items[#items + 1] = { L.UI_GFX_MAX, "graficos max" }
   end
   -- Gamepad on or off by hand (the Deck on a TV is detected as home)
   if GetCVar("GamePadEnable") == "1" then
