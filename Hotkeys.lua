@@ -14,6 +14,12 @@ local PAD_NAMES = {
   PADPADDLE1 = "P1", PADPADDLE2 = "P2", PADPADDLE3 = "P3", PADPADDLE4 = "P4",
 }
 
+-- The names of the gamepad in use (PlayStation pads say L1, R1, [] ... instead of LB, RB, X ...)
+local function PadNames(base)
+  local dev = Muster.PadName and Muster.devices[Muster.PadName()]
+  return (dev and dev.padNames and dev.padNames[base]) or PAD_NAMES[base]
+end
+
 local function CVar(name)
   if C_CVar and C_CVar.GetCVar then return C_CVar.GetCVar(name) end
   return GetCVar and GetCVar(name)
@@ -44,15 +50,17 @@ local MOD_CVARS = { SHIFT = "GamePadEmulateShift", ALT = "GamePadEmulateAlt", CT
 
 -- Only the base button: the side bars already say which trigger they are (left LT, right RT),
 -- and "X" fits their smaller buttons where "LT+X" did not.
+-- Ctrl is the exception: on Xbox and PlayStation pads LB / L1 held gives buttons 9-12 ("LB+X").
 local function ShortPad(key)
-  local _, base = Split(key)
-  local mods = {}
+  local allMods, base = Split(key)
   local parts = {}
-  for _, m in ipairs(mods) do
-    local pad = MOD_CVARS[m] and CVar(MOD_CVARS[m])
-    parts[#parts + 1] = (pad and PAD_NAMES[pad]) or m:sub(1, 1)
+  for _, m in ipairs(allMods) do
+    if m == "CTRL" then
+      local pad = CVar(MOD_CVARS.CTRL)
+      parts[#parts + 1] = (pad and pad ~= "none" and PadNames(pad)) or "C"
+    end
   end
-  parts[#parts + 1] = PAD_NAMES[base] or base:gsub("^PAD", "")
+  parts[#parts + 1] = PadNames(base) or base:gsub("^PAD", "")
   return table.concat(parts, "+")
 end
 
@@ -79,7 +87,7 @@ end
 -- 9 0 - = through Steam Input) show the label the "deck" device gives them, such as L4.
 local function DeviceLabel(target, key)
   if not (target and key and GamepadOn() and not IsPad(key)) then return nil end
-  local deck = Muster.devices and Muster.devices.deck
+  local deck = Muster.devices and Muster.devices[Muster.PadName and Muster.PadName() or "deck"]
   if not (deck and deck.labels) then return nil end
   local mods, base = Split(key)
   local i = tonumber(target:match("BUTTON(%d+)$") or "")

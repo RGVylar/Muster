@@ -11,7 +11,7 @@ It used to be called NagaPicaro.
 | Kind | Profiles |
 |---|---|
 | Classes | All nine: Rogue, Warrior, Hunter, Mage, Warlock, Priest, Paladin, Shaman, Druid |
-| Devices | `naga` (Razer Naga, 12 side buttons), `deck` (Steam Deck / gamepad in WoW's gamepad mode) |
+| Devices | `naga` (Razer Naga, 12 side buttons), `deck` (Steam Deck), `steamcontroller` (Steam Controller, 2026), `xbox` and `ps` (Xbox and PlayStation pads on a PC) |
 | Layouts | `home` (16:9 monitor), `deck` (Steam Deck, 1280x800) |
 
 Your class is not there yet? Copy `Classes/_Template.lua` and open a pull request.
@@ -43,6 +43,7 @@ Muster places bars through [Bartender4](https://www.curseforge.com/wow/addons/ba
 - `/muster ui [layout]`: positions the Bartender4 bars. Without a name it uses `home`; `/muster ui deck` fits the Steam Deck screen and draws the Deck on screen: d-pad on the left, X Y B RB on the right, back buttons underneath. Holding LT or RT switches it to that layer's abilities, the way the Naga grid stands for the Naga at home.
 - `/muster check`: lists which bars or frames fall off screen, and by how much.
 - `/muster mando` (or `/muster gamepad`): binds the gamepad. LT = Shift and RT = Alt (CVars `GamePadEmulateShift`/`GamePadEmulateAlt`). A jump, LB next enemy, L3 interact, R3 autorun, Start game menu, Select map, RT+Select bags. The Deck's back buttons send 9, 0, - and = through Steam Input.
+- `/muster mando xbox|ps|steamcontroller|deck`: picks your gamepad and binds it (also in the panel: "Which gamepad"). Muster remembers it; on the Deck's own screen it always uses `deck`. Xbox and PlayStation pads have no back buttons, so LB / L1 held turns X Y B RB into buttons 9-12 (LB emulates Ctrl); next enemy moves to R3 and autorun to LB + up. The Steam Controller has the Deck's four grip buttons: set them in Steam Input to send 9, 0, - and =.
 - `/muster mando off`: turns gamepad mode off again (WoW keeps it in your account, so it follows you from the Deck to your PC).
 - `/muster keys <device>`: binds any registered device.
 - `/muster list`: classes, devices and layouts available.

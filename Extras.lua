@@ -102,7 +102,8 @@ function Muster.AutoDeviceCommands()
   local pad = GetCVar("GamePadEnable") == "1"
   local cmds = {}
   if want == "deck" and not pad then cmds[#cmds + 1] = "mando" end
-  if want == "home" and pad then cmds[#cmds + 1] = "mando off" end
+  -- At home only the Deck's own gamepad mode is turned off: an Xbox or PlayStation pad stays on
+  if want == "home" and pad and Muster.PadName() == "deck" then cmds[#cmds + 1] = "mando off" end
   if _G.Bartender4 and DB().lastLayout and DB().lastLayout ~= want then cmds[#cmds + 1] = "ui " .. want end
   return cmds, want
 end

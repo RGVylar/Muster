@@ -35,6 +35,7 @@ end
 commands.uideck = function() commands.ui("deck") end -- old spelling
 
 commands.check = function() Muster.Check() end
+-- /muster mando [off | deck | steamcontroller | xbox | ps]: binds the gamepad (the chosen one is remembered)
 commands.mando = function(arg)
   if arg == "off" or arg == "no" or arg == "apagar" or arg == "desactivar" then
     if InCombat() then return end
@@ -42,7 +43,13 @@ commands.mando = function(arg)
     Muster.Print(L.GAMEPAD_OFF)
     return
   end
-  Keys("deck")
+  if arg == "playstation" or arg == "dualsense" then arg = "ps" end
+  if arg ~= "" then
+    local dev = Muster.devices[arg]
+    if not (dev and dev.pad) then Muster.Print(L.NO_PAD:format(arg)); return end
+    Muster.DB().pad = arg
+  end
+  Keys(Muster.PadName())
 end
 commands.gamepad = commands.mando
 commands.keys = function(arg) Keys(arg) end

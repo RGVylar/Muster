@@ -5,6 +5,7 @@
 local Muster = _G.Muster
 
 Muster.RegisterDevice("deck", {
+  pad = true,
   title = "Steam Deck",
   -- What to print on each of the 12 buttons in the options sheet (9-12 = back buttons via Steam Input)
   labels = { "X", "Y", "B", "RB", "D^", "D>", "Dv", "D<", "L4", "R4", "L5", "R5" },

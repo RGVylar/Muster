@@ -222,8 +222,41 @@ do
     { L.UI_NAGA, "keys naga" },
   }, 150)
 
+  -- Which gamepad: the Deck, the Steam Controller, Xbox or PlayStation
+  local padLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+  padLabel:SetPoint("TOPLEFT", pad, "BOTTOMLEFT", 2, -10)
+  padLabel:SetText(L.UI_PAD_TYPE)
+  local padRadios, prevP = {}, nil
+  local function ShowPad() for k, r in pairs(padRadios) do r:SetChecked(Muster.PadName() == k) end end
+  for _, k in ipairs({ "deck", "steamcontroller", "xbox", "ps" }) do
+    local r = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
+    if prevP then r:SetPoint("LEFT", prevP.label, "RIGHT", 16, 0)
+    else r:SetPoint("LEFT", padLabel, "RIGHT", 10, 0) end
+    local label = r.text or r.Text
+    if type(label) ~= "table" then
+      label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+      label:SetPoint("LEFT", r, "RIGHT", 4, 0)
+    end
+    label:SetText(Muster.devices[k] and Muster.devices[k].title or k)
+    r.label = label
+    r:SetScript("OnClick", function()
+      Muster.DB().pad = k
+      -- With the gamepad already on, the new one is bound at once
+      if GetCVar("GamePadEnable") == "1" then Run("mando " .. k) end
+      ShowPad()
+      if refreshStatus then refreshStatus() end
+    end)
+    r:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine("/muster mando " .. k, 1, 1, 1); GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    padRadios[k] = r
+    prevP = r
+  end
+  panel.showPad = ShowPad
+
   -- Graphics
-  local hGfx = Section(panel, L.UI_SEC_GFX, pad, -18)
+  local hGfx = Section(panel, L.UI_SEC_GFX, padLabel, -22)
   local gfx = Row(panel, hGfx, {
     { L.UI_DEV_DECK, "graficos deck" },
     { L.UI_GFX_TV_SHORT, "graficos tv" },
@@ -289,6 +322,7 @@ do
     frames:SetChecked(DB().moveFrames ~= false)
     ShowLearn()
     ShowStyle()
+    ShowPad()
     checkText:SetText("")
     profiles:SetText(L.LIST:format(table.concat(Muster.Sorted(Muster.classes), ", "),
       table.concat(Muster.Sorted(Muster.devices), ", "), table.concat(Muster.Sorted(Muster.layouts), ", ")))
@@ -538,21 +572,23 @@ end
 
 do
   local sub = Title(sheet, "Muster - " .. L.UI_SHEET, L.UI_SHEET_HELP)
-  local naga = CreateFrame("Button", nil, sheet, "UIPanelButtonTemplate")
-  naga:SetSize(120, 22)
-  naga:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -10)
-  naga:SetText(L.UI_NAGA_KEYS)
-  naga:SetScript("OnClick", function() sheetDevice = "naga"; RefreshSheet() end)
-  local deck = CreateFrame("Button", nil, sheet, "UIPanelButtonTemplate")
-  deck:SetSize(120, 22)
-  deck:SetPoint("LEFT", naga, "RIGHT", 8, 0)
-  deck:SetText(L.UI_DECK_KEYS)
-  deck:SetScript("OnClick", function() sheetDevice = "deck"; RefreshSheet() end)
+  -- One button per device: the drawing and the key names follow it
+  local naga, prevD
+  for _, k in ipairs({ "naga", "deck", "steamcontroller", "xbox", "ps" }) do
+    local b = CreateFrame("Button", nil, sheet, "UIPanelButtonTemplate")
+    b:SetSize(k == "steamcontroller" and 130 or 100, 22)
+    if prevD then b:SetPoint("LEFT", prevD, "RIGHT", 6, 0)
+    else b:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -10) end
+    b:SetText(k == "naga" and L.UI_NAGA_KEYS or (Muster.devices[k] and Muster.devices[k].title) or k)
+    b:SetScript("OnClick", function() sheetDevice = k; RefreshSheet() end)
+    naga = naga or b
+    prevD = b
+  end
   sheet.tabAnchor = naga
   canvas:SetPoint("TOPLEFT", naga, "BOTTOMLEFT", 0, -44)
 
   sheet:SetScript("OnShow", function()
-    sheetDevice = sheetDevice or (Muster.DetectDevice() == "deck" and "deck" or "naga")
+    sheetDevice = sheetDevice or ((Muster.DetectDevice() == "deck" or GetCVar("GamePadEnable") == "1") and Muster.PadName() or "naga")
     RefreshSheet()
   end)
   sheet:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
@@ -696,7 +732,8 @@ local function MenuItems()
   if GetCVar("GamePadEnable") == "1" then
     items[#items + 1] = { L.UI_GAMEPAD_OFF, "mando off" }
   else
-    items[#items + 1] = { L.UI_GAMEPAD, "mando" }
+    local dev = Muster.devices[Muster.PadName()]
+    items[#items + 1] = { L.UI_GAMEPAD:format(dev and dev.title or "?"), "mando" }
   end
   items[#items + 1] = { L.UI_CHECK, "check" }
   items[#items + 1] = { L.UI_RELOAD, "reload" }

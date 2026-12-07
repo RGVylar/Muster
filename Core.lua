@@ -211,6 +211,29 @@ end
 
 -- Binds a device: each button -> its slot on bar 1, plus SHIFT- and ALT- for the side bars.
 -- Returns the device and the list of actions that could not be bound, or nil if unknown.
+-- Adds a modifier to a key in WoW's order (ALT-CTRL-SHIFT-): "SHIFT" + "CTRL-PAD3" -> "CTRL-SHIFT-PAD3"
+local MOD_ORDER = { "ALT", "CTRL", "SHIFT" }
+local function WithMod(mod, key)
+  local have, base = { [mod] = true }, key
+  while true do
+    local m, rest = base:match("^(%u+)%-(.+)$")
+    if not (m == "ALT" or m == "CTRL" or m == "SHIFT") then break end
+    have[m], base = true, rest
+  end
+  local out = ""
+  for _, m in ipairs(MOD_ORDER) do if have[m] then out = out .. m .. "-" end end
+  return out .. base
+end
+Muster.WithMod = WithMod
+
+-- The gamepad in use: the Steam Deck on its own screen, else the one chosen in the panel (Deck by default)
+function Muster.PadName()
+  if Muster.DetectDevice and Muster.DetectDevice() == "deck" then return "deck" end
+  local p = MusterDB and MusterDB.pad
+  if p and Muster.devices[p] and Muster.devices[p].pad then return p end
+  return "deck"
+end
+
 function Muster.BindDevice(name)
   local dev = Muster.devices[name]
   if not dev then
@@ -218,11 +241,12 @@ function Muster.BindDevice(name)
     return nil
   end
   for k, v in pairs(dev.cvars or {}) do pcall(SetCVar, k, v) end
+  for _, key in ipairs(dev.clear or {}) do SetBinding(key) end
   for _, b in ipairs(dev.buttons or {}) do
     local key, i = b[1], b[2]
     SetBinding(key, "ACTIONBUTTON" .. i)
-    SetBinding("SHIFT-" .. key, "MULTIACTIONBAR2BUTTON" .. i)
-    SetBinding("ALT-" .. key, "MULTIACTIONBAR1BUTTON" .. i)
+    SetBinding(WithMod("SHIFT", key), "MULTIACTIONBAR2BUTTON" .. i)
+    SetBinding(WithMod("ALT", key), "MULTIACTIONBAR1BUTTON" .. i)
   end
   local failed = {}
   for _, a in ipairs(dev.actions or {}) do
