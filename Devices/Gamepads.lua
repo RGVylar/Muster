@@ -35,10 +35,12 @@ local PAD_ACTIONS = {
 local PAD_CLEAR = { "PADLSHOULDER" }
 
 -- Drawing shared by both pads: body, grips, triggers, and a strip below for LB + button
-local function PadDiagram(dpadHigh, faceY)
-  local dX, dY = 95, dpadHigh and 120 or 190
-  local sX, sY = 95, dpadHigh and 190 or 120 -- left stick
+local function PadDiagram(dpadHigh, faceY, image)
+  -- PlayStation: d-pad top left, left stick lower in the middle. Xbox: the other way round.
+  local dX, dY = dpadHigh and 95 or 195, dpadHigh and 120 or 190
+  local sX, sY = dpadHigh and 195 or 95, dpadHigh and 190 or 120 -- left stick
   return {
+    image = image,
     shapes = {
       { x = 30,  y = 50,  w = 500, h = 170, r = 0.16, g = 0.16, b = 0.18 },  -- body
       { x = 20,  y = 150, w = 150, h = 110, r = 0.16, g = 0.16, b = 0.18 },  -- left grip
@@ -53,7 +55,7 @@ local function PadDiagram(dpadHigh, faceY)
       [1] = { x = 430, y = faceY }, [2] = { x = 465, y = faceY - 33 }, [3] = { x = 500, y = faceY }, -- left, top, right
       [4] = { x = 465, y = 18 },                                                                     -- RB
       [5] = { x = dX, y = dY - 33 }, [6] = { x = dX + 35, y = dY }, [7] = { x = dX, y = dY + 33 }, [8] = { x = dX - 35, y = dY },
-      [9] = { x = 130, y = 293 }, [10] = { x = 230, y = 293 }, [11] = { x = 330, y = 293 }, [12] = { x = 430, y = 293 },
+      [9] = { x = 130, y = 302 }, [10] = { x = 230, y = 302 }, [11] = { x = 330, y = 302 }, [12] = { x = 430, y = 302 },
     },
   }
 end
@@ -62,9 +64,9 @@ local function Actions(d, names)
   d.actions = {
     PAD1         = { x = 465, y = 147,      label = names.a },
     PADRSTICK    = { x = 365, y = 235,      label = "R3" },
-    PADLSTICK    = { x = 175, y = 235,      label = "L3" },
-    PADBACK      = { x = 230, y = 75,       label = names.back },
-    PADFORWARD   = { x = 330, y = 75,       label = names.start },
+    PADLSTICK    = { x = names.l3x, y = names.l3y, label = "L3" },
+    PADBACK      = { x = 230, y = names.menuY, label = names.back },
+    PADFORWARD   = { x = 330, y = names.menuY, label = names.start },
   }
   return d
 end
@@ -74,7 +76,7 @@ Muster.RegisterDevice("xbox", {
   pad = true,
   labels = { "X", "Y", "B", "RB", "D^", "D>", "Dv", "D<", "LB+X", "LB+Y", "LB+B", "LB+RB" },
   shiftLabel = "LT", altLabel = "RT",
-  diagram = Actions(PadDiagram(false, 120), { a = "A", back = "View", start = "Menu" }),
+  diagram = Actions(PadDiagram(false, 120, "Interface\\AddOns\\Muster\\Media\\PadXbox"), { a = "A", back = "View", start = "Menu", l3x = 95, l3y = 163, menuY = 75 }),
   note = "PAD_NOTE_XBOX",
   cvars = PAD_CVARS, buttons = PAD_BUTTONS, actions = PAD_ACTIONS, clear = PAD_CLEAR,
 })
@@ -98,7 +100,7 @@ Muster.RegisterDevice("ps", {
     PADLSHOULDER = "L1", PADRSHOULDER = "R1", PADLTRIGGER = "L2", PADRTRIGGER = "R2",
     PADFORWARD = "Opt", PADBACK = "Sh",
   },
-  diagram = Actions(PadDiagram(true, 120), { a = CROSS, back = "Share", start = "Options" }),
+  diagram = Actions(PadDiagram(true, 120, "Interface\\AddOns\\Muster\\Media\\PadPlayStation"), { a = CROSS, back = "Share", start = "Options", l3x = 195, l3y = 235, menuY = 135 }),
   note = "PAD_NOTE_PS",
   cvars = PAD_CVARS, buttons = PAD_BUTTONS, actions = PAD_ACTIONS, clear = PAD_CLEAR,
 })
@@ -111,6 +113,7 @@ Muster.RegisterDevice("steamcontroller", {
   labels = deck.labels,
   shiftLabel = deck.shiftLabel, altLabel = deck.altLabel,
   diagram = {
+    image = "Interface\\AddOns\\Muster\\Media\\PadSteamController",
     shapes = {
       { x = 30,  y = 40,  w = 500, h = 180, r = 0.20, g = 0.20, b = 0.22 },  -- body
       { x = 20,  y = 150, w = 140, h = 90,  r = 0.20, g = 0.20, b = 0.22 },  -- left grip
@@ -125,8 +128,8 @@ Muster.RegisterDevice("steamcontroller", {
     actions = {
       PAD1         = { x = 465, y = 142, label = "A" },
       PADLSHOULDER = { x = 95,  y = 19,  label = "LB" },
-      PADLSTICK    = { x = 95,  y = 200, label = "L3" },
-      PADRSTICK    = { x = 465, y = 200, label = "R3" },
+      PADLSTICK    = { x = 95,  y = 224, label = "L3" },
+      PADRSTICK    = { x = 465, y = 224, label = "R3" },
       PADBACK      = { x = 230, y = 90,  label = "View" },
       PADFORWARD   = { x = 330, y = 90,  label = "Menu" },
     },

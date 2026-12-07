@@ -9,6 +9,7 @@ Muster.RegisterDevice("naga", {
   labels = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=" },
   -- Drawing for the options sheet: the side of the mouse with its 3x4 grid
   diagram = {
+    image = "Interface\\AddOns\\Muster\\Media\\PadNaga",
     shapes = {
       { x = 190, y = 8,  w = 180, h = 314, r = 0.14, g = 0.14, b = 0.15 }, -- mouse body
       { x = 208, y = 62, w = 144, h = 196, r = 0.07, g = 0.07, b = 0.08 }, -- side plate

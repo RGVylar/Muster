@@ -435,6 +435,12 @@ local function Shape(i)
   return t
 end
 
+-- The device's picture (Media/Pad*.tga: 1024x1024, the drawing in the top 560x330 part)
+local picture = canvas:CreateTexture(nil, "BACKGROUND", nil, -1)
+picture:SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, 0)
+picture:SetSize(560, 330)
+picture:SetTexCoord(0, 1, 0, 330 / 560)
+
 local function SlotButton(i)
   local b = pool.buttons[i]
   if b then return b end
@@ -498,7 +504,10 @@ local function DrawDevice(dev, page)
       dia.buttons[i] = { x = 230 + c * 50, y = 40 + r * 50 }
     end
   end
-  for i, s in ipairs(dia.shapes or {}) do
+  -- A picture replaces the flat shapes; the shapes stay for devices without one
+  if dia.image then picture:SetTexture(dia.image); picture:Show() else picture:Hide() end
+  local shapes = (not dia.image) and dia.shapes or {}
+  for i, s in ipairs(shapes) do
     local t = Shape(i)
     t:ClearAllPoints()
     t:SetPoint("TOPLEFT", canvas, "TOPLEFT", s.x, -s.y)
@@ -506,7 +515,7 @@ local function DrawDevice(dev, page)
     t:SetColorTexture(s.r or 0.2, s.g or 0.2, s.b or 0.2, s.a or 1)
     t:Show()
   end
-  for i = #(dia.shapes or {}) + 1, #pool.shapes do pool.shapes[i]:Hide() end
+  for i = #shapes + 1, #pool.shapes do pool.shapes[i]:Hide() end
 
   local profile, token = Profile()
   local o = (Muster.Overrides(token or "?") or {})[tostring(page)] or {}

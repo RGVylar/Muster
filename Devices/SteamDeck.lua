@@ -12,6 +12,7 @@ Muster.RegisterDevice("deck", {
   shiftLabel = "LT", altLabel = "RT",
   -- Drawing for the options sheet (560x330 canvas, x/y = centre of each button, from the top left)
   diagram = {
+    image = "Interface\\AddOns\\Muster\\Media\\PadDeck",
     shapes = {
       { x = 10,  y = 40,  w = 540, h = 200, r = 0.18, g = 0.18, b = 0.20 }, -- body
       { x = 165, y = 55,  w = 230, h = 150, r = 0.04, g = 0.04, b = 0.05 }, -- screen
@@ -28,8 +29,8 @@ Muster.RegisterDevice("deck", {
     actions = {
       PAD1         = { x = 465, y = 142, label = "A" },
       PADLSHOULDER = { x = 95,  y = 19,  label = "LB" },
-      PADLSTICK    = { x = 95,  y = 200, label = "L3" },
-      PADRSTICK    = { x = 465, y = 200, label = "R3" },
+      PADLSTICK    = { x = 150, y = 216, label = "L3" },
+      PADRSTICK    = { x = 410, y = 216, label = "R3" },
       PADBACK      = { x = 230, y = 225, label = "Select" },
       PADFORWARD   = { x = 330, y = 225, label = "Start" },
     },

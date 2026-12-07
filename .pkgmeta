@@ -3,6 +3,7 @@
 package-as: Muster
 
 ignore:
+  - tools
   - CONTRIBUTING.md
   - .github
   - .pkgmeta
