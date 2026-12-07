@@ -79,18 +79,26 @@ Muster.RegisterDevice("xbox", {
   cvars = PAD_CVARS, buttons = PAD_BUTTONS, actions = PAD_ACTIONS, clear = PAD_CLEAR,
 })
 
+-- PlayStation shapes: the game's own gamepad icons where it has them, else a short text
+local function Sym(shape, text)
+  local atlas = "Gamepad_Shp_" .. shape .. "_64"
+  local has = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
+  return has and ("|A:" .. atlas .. ":14:14|a") or text
+end
+local CROSS, CIRCLE, SQUARE, TRIANGLE = Sym("Cross", "X"), Sym("Circle", "O"), Sym("Square", "Cu"), Sym("Triangle", "Tr")
+
 Muster.RegisterDevice("ps", {
   title = "PlayStation",
   pad = true,
   -- WoW's names: PAD1 = bottom (Cross), PAD2 = right (Circle), PAD3 = left (Square), PAD4 = top (Triangle)
-  labels = { "[]", "/\\", "O", "R1", "D^", "D>", "Dv", "D<", "L1+[]", "L1+/\\", "L1+O", "L1+R1" },
+  labels = { SQUARE, TRIANGLE, CIRCLE, "R1", "D^", "D>", "Dv", "D<", "L1+" .. SQUARE, "L1+" .. TRIANGLE, "L1+" .. CIRCLE, "L1+R1" },
   shiftLabel = "L2", altLabel = "R2",
   padNames = {
-    PAD1 = "x", PAD2 = "O", PAD3 = "[]", PAD4 = "/\\",
+    PAD1 = CROSS, PAD2 = CIRCLE, PAD3 = SQUARE, PAD4 = TRIANGLE,
     PADLSHOULDER = "L1", PADRSHOULDER = "R1", PADLTRIGGER = "L2", PADRTRIGGER = "R2",
     PADFORWARD = "Opt", PADBACK = "Sh",
   },
-  diagram = Actions(PadDiagram(true, 120), { a = "x", back = "Share", start = "Options" }),
+  diagram = Actions(PadDiagram(true, 120), { a = CROSS, back = "Share", start = "Options" }),
   note = "PAD_NOTE_PS",
   cvars = PAD_CVARS, buttons = PAD_BUTTONS, actions = PAD_ACTIONS, clear = PAD_CLEAR,
 })
