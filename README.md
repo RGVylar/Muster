@@ -1,6 +1,10 @@
 # Muster
 
-A WoW Forever addon that sets up your way of playing on any device with one command: it places your class abilities and macros, binds the keys of your mouse, keyboard or gamepad, and arranges the UI for the screen you are on.
+[![CurseForge](https://img.shields.io/badge/CurseForge-MusterForever-F16436?logo=curseforge&logoColor=white)](https://www.curseforge.com/wow/addons/musterforever)
+
+A WoW Forever addon that sets up your way of playing on any device with one click: it places your class abilities and macros, binds the keys of your mouse, keyboard or gamepad, and arranges the UI for the screen you are on.
+
+**Download it from CurseForge: [MusterForever](https://www.curseforge.com/wow/addons/musterforever)** (install it with the CurseForge app and it updates itself).
 
 Profiles are plain data files, so anyone can add a class, a device or a screen layout. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -18,7 +22,9 @@ Your class is not there yet? Copy `Classes/_Template.lua` and open a pull reques
 
 ## Install or update
 
-This repository is the addon folder as is: clone it into `Interface/AddOns/Muster`.
+**The easy way: [CurseForge](https://www.curseforge.com/wow/addons/musterforever).** Install MusterForever with the CurseForge app (it keeps it up to date), or download the zip from the Files tab and unzip it into `_forever_/Interface/AddOns`. Every release on GitHub is uploaded there automatically.
+
+**From the source** (to try changes before a release): this repository is the addon folder as is, so clone it into `Interface/AddOns/Muster`.
 
 PC (Windows):
 
