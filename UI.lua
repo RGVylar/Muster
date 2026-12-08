@@ -100,8 +100,14 @@ end
 
 function Muster.AskDevice() picker:Show() end
 
-local function FullStatus()
-  return L.UI_DETECTED:format(DeviceText()) .. "  |  " .. StatusText()
+-- What needs doing before Muster can work here, one line each; empty when all is fine
+local function Problems()
+  local out = {}
+  if not _G.Bartender4 then out[#out + 1] = L.WARN_NO_BT:format(UnitName("player") or "?") end
+  local _, token = UnitClass("player")
+  if token and not Muster.classes[token] then out[#out + 1] = L.WARN_NO_CLASS end
+  if not Muster.Device() then out[#out + 1] = L.WARN_NO_DEVICE end
+  return table.concat(out, "\n")
 end
 
 -- Runs Muster.Check and returns what it printed, without the chat
@@ -161,22 +167,69 @@ end
 
 do
   local sub = Title(panel, "Muster", L.UI_SUBTITLE)
-  local status = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-  status:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -10)
-  status:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
-  status:SetJustifyH("LEFT")
-  refreshStatus = function() status:SetText(FullStatus()) end
+  -- Only shown when something needs doing, with what to do
+  local warn = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+  warn:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -10)
+  warn:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
+  warn:SetJustifyH("LEFT")
+  warn:SetTextColor(1, 0.55, 0.2)
+  refreshStatus = function()
+    local t = Problems()
+    warn:SetText(t)
+    warn:SetHeight(t == "" and 1 or warn:GetStringHeight() + 2)
+    if panel.showDevice then panel.showDevice() end
+  end
 
   -- Everyday actions, big
-  local main = Row(panel, status, {
+  local main = Row(panel, warn, {
     { L.UI_PLACE_ALL, "" },
     { L.UI_UNDO, "deshacer" },
-    { L.UI_RELOAD, "reload" },
-  }, 190, 30, -14)
+  }, 190, 30, -10)
+
+  -- Device: what you play with on this computer. Choosing one sets keys, bars and gamepad for it.
+  local hDev = Section(panel, L.UI_SEC_DEVICE, main, -16)
+  local devLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+  devLabel:SetPoint("TOPLEFT", hDev, "BOTTOMLEFT", 2, -12)
+  devLabel:SetText(L.UI_PLAY_WITH)
+  local devRadios, prevDv = {}, nil
+  for _, k in ipairs(Muster.HOME_DEVICES) do
+    local r = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
+    if prevDv then r:SetPoint("LEFT", prevDv.label, "RIGHT", 14, 0)
+    else r:SetPoint("LEFT", devLabel, "RIGHT", 10, 0) end
+    local label = r.text or r.Text
+    if type(label) ~= "table" then
+      label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+      label:SetPoint("LEFT", r, "RIGHT", 4, 0)
+    end
+    label:SetText(Muster.devices[k] and Muster.devices[k].title or k)
+    r.label = label
+    r:SetScript("OnClick", function()
+      Run("aparato " .. k)
+      C_Timer.After(0.3, function() if refreshStatus then refreshStatus() end end)
+    end)
+    r:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine("/muster aparato " .. k, 1, 1, 1); GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    devRadios[k] = r
+    prevDv = r
+  end
+  local devNote = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  devNote:SetPoint("TOPLEFT", devLabel, "BOTTOMLEFT", 0, -12)
+  local seeBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+  seeBtn:SetSize(160, 22)
+  seeBtn:SetPoint("LEFT", devNote, "RIGHT", 12, 0)
+  seeBtn:SetText(L.UI_SEE_BUTTONS)
+  seeBtn:SetScript("OnClick", function() if Muster.OpenSheet then Muster.OpenSheet() end end)
+  panel.showDevice = function()
+    local d = Muster.Device()
+    for k, r in pairs(devRadios) do r:SetChecked(d == k) end
+    devNote:SetText(d == "deck" and L.UI_ON_DECK or L.UI_DECK_AUTO)
+  end
 
   -- Style of play: the class's styles as radio buttons, only for classes that have more than one
   local styleBox = CreateFrame("Frame", nil, panel)
-  styleBox:SetPoint("TOPLEFT", main, "BOTTOMLEFT", 0, -6)
+  styleBox:SetPoint("TOPLEFT", devNote, "BOTTOMLEFT", 0, -6)
   styleBox:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
   styleBox:SetHeight(1)
   local hStyle = Section(styleBox, L.UI_SEC_STYLE, styleBox, -4)
@@ -234,80 +287,8 @@ do
     styleBox:Show()
   end
 
-  -- Screen
-  local checkText
-  local hScreen = Section(panel, L.UI_SEC_SCREEN, styleBox, -14)
-  local screen = Row(panel, hScreen, {
-    { L.UI_DEV_HOME_SHORT, "ui home" },
-    { L.UI_DEV_DECK, "ui deck" },
-  }, 150)
-  local checkBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-  checkBtn:SetSize(150, 24)
-  checkBtn:SetPoint("LEFT", screen, "RIGHT", 2 * (150 + 8) - 150, 0)
-  checkBtn:SetText(L.UI_CHECK_SHORT)
-  checkBtn:SetScript("OnClick", function() checkText:SetText(CheckLines()) end)
-  checkBtn:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine("/muster check", 1, 1, 1); GameTooltip:Show()
-  end)
-  checkBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  checkText = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-  checkText:SetPoint("TOPLEFT", screen, "BOTTOMLEFT", 0, -6)
-  checkText:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
-  checkText:SetJustifyH("LEFT")
-  checkText:SetText("")
-
-  -- Gamepad
-  local hPad = Section(panel, L.UI_SEC_PAD, checkText, -14)
-  local pad = Row(panel, hPad, {
-    { L.UI_PAD_ON, "mando" },
-    { L.UI_PAD_OFF, "mando off" },
-    { L.UI_NAGA, "keys naga" },
-  }, 150)
-
-  -- Which gamepad: the Deck, the Steam Controller, Xbox or PlayStation
-  local padLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-  padLabel:SetPoint("TOPLEFT", pad, "BOTTOMLEFT", 2, -10)
-  padLabel:SetText(L.UI_PAD_TYPE)
-  local padRadios, prevP = {}, nil
-  local function ShowPad() for k, r in pairs(padRadios) do r:SetChecked(Muster.PadName() == k) end end
-  for _, k in ipairs({ "deck", "steamcontroller", "xbox", "ps" }) do
-    local r = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
-    if prevP then r:SetPoint("LEFT", prevP.label, "RIGHT", 16, 0)
-    else r:SetPoint("LEFT", padLabel, "RIGHT", 10, 0) end
-    local label = r.text or r.Text
-    if type(label) ~= "table" then
-      label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-      label:SetPoint("LEFT", r, "RIGHT", 4, 0)
-    end
-    label:SetText(Muster.devices[k] and Muster.devices[k].title or k)
-    r.label = label
-    r:SetScript("OnClick", function()
-      Muster.DB().pad = k
-      -- With the gamepad already on, the new one is bound at once
-      if GetCVar("GamePadEnable") == "1" then Run("mando " .. k) end
-      ShowPad()
-      if refreshStatus then refreshStatus() end
-    end)
-    r:SetScript("OnEnter", function(self)
-      GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine("/muster mando " .. k, 1, 1, 1); GameTooltip:Show()
-    end)
-    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    padRadios[k] = r
-    prevP = r
-  end
-  panel.showPad = ShowPad
-
-  -- Graphics
-  local hGfx = Section(panel, L.UI_SEC_GFX, padLabel, -22)
-  local gfx = Row(panel, hGfx, {
-    { L.UI_DEV_DECK, "graficos deck" },
-    { L.UI_GFX_TV_SHORT, "graficos tv" },
-    { L.UI_GFX_MAX_SHORT, "graficos max" },
-    { L.UI_GFX_BEFORE_SHORT, "graficos antes" },
-  }, 140)
-
   -- Settings
-  local hSet = Section(panel, L.UI_SEC_SETTINGS, gfx, -18)
+  local hSet = Section(panel, L.UI_SEC_SETTINGS, styleBox, -14)
   local auto = Check(panel, L.UI_AUTO, hSet, -2, -4)
   auto:SetScript("OnClick", function(self) DB().auto = self:GetChecked() and true or false end)
 
@@ -319,7 +300,7 @@ do
   for _, m in ipairs({ "ask", "auto", "off" }) do
     local r = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
     if prevR then r:SetPoint("LEFT", prevR.label, "RIGHT", 16, 0)
-    else r:SetPoint("TOPLEFT", learnLabel, "BOTTOMLEFT", 0, -6) end
+    else r:SetPoint("LEFT", learnLabel, "RIGHT", 10, 0) end
     local label = r.text or r.Text
     if type(label) ~= "table" then
       label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
@@ -333,16 +314,16 @@ do
   end
 
   local review = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-  review:SetSize(200, 22)
-  review:SetPoint("LEFT", prevR.label, "RIGHT", 24, 0)
-  review:SetText(L.UI_REVIEW)
+  review:SetSize(160, 22)
+  review:SetPoint("LEFT", prevR.label, "RIGHT", 20, 0)
+  review:SetText(L.UI_REVIEW_SHORT)
   review:SetScript("OnClick", function() Run("revisar") end)
   review:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine("/muster revisar", 1, 1, 1); GameTooltip:Show()
   end)
   review:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-  local frames = Check(panel, L.UI_FRAMES, radios.ask, -4, -8)
+  local frames = Check(panel, L.UI_FRAMES, learnLabel, -6, -8)
   frames:SetScript("OnClick", function(self)
     DB().moveFrames = self:GetChecked() and true or false
     if DB().moveFrames and DB().lastLayout then Muster.ApplyFrames(DB().lastLayout) end
@@ -352,11 +333,54 @@ do
   hide:SetScript("OnClick", function(self) Muster.SetMinimapHidden(self:GetChecked()) end)
   panel.hide = hide
 
-  -- What is installed
-  local profiles = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-  profiles:SetPoint("TOPLEFT", hide, "BOTTOMLEFT", 4, -12)
-  profiles:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
-  profiles:SetJustifyH("LEFT")
+  -- Advanced, folded: what is rarely touched
+  local advBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+  advBtn:SetSize(150, 22)
+  advBtn:SetPoint("TOPLEFT", hide, "BOTTOMLEFT", 4, -14)
+  local adv = CreateFrame("Frame", nil, panel)
+  adv:SetPoint("TOPLEFT", advBtn, "BOTTOMLEFT", 0, -4)
+  adv:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
+  adv:SetHeight(150)
+  local function ShowAdv(open)
+    DB().advanced = open and true or false
+    advBtn:SetText((open and "v " or "> ") .. L.UI_ADVANCED)
+    if open then adv:Show() else adv:Hide() end
+  end
+  advBtn:SetScript("OnClick", function() ShowAdv(not DB().advanced) end)
+
+  local gfxLabel = adv:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+  gfxLabel:SetPoint("TOPLEFT", adv, "TOPLEFT", 0, -6)
+  gfxLabel:SetText(L.UI_SEC_GFX)
+  local gfx = Row(adv, gfxLabel, {
+    { L.UI_DEV_DECK, "graficos deck" },
+    { L.UI_GFX_TV_SHORT, "graficos tv" },
+    { L.UI_GFX_MAX_SHORT, "graficos max" },
+    { L.UI_GFX_BEFORE_SHORT, "graficos antes" },
+  }, 130, 22, -4)
+
+  local toolsLabel = adv:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+  toolsLabel:SetPoint("TOPLEFT", gfx, "BOTTOMLEFT", 0, -10)
+  toolsLabel:SetText(L.UI_TOOLS)
+  local checkText
+  local tools = Row(adv, toolsLabel, {
+    { L.UI_RELOAD, "reload" },
+    { L.UI_PAD_ON, "mando" },
+    { L.UI_PAD_OFF, "mando off" },
+  }, 130, 22, -4)
+  local checkBtn = CreateFrame("Button", nil, adv, "UIPanelButtonTemplate")
+  checkBtn:SetSize(130, 22)
+  checkBtn:SetPoint("LEFT", tools, "RIGHT", 3 * (130 + 8) - 130, 0)
+  checkBtn:SetText(L.UI_CHECK_SHORT)
+  checkBtn:SetScript("OnClick", function() checkText:SetText(CheckLines()) end)
+  checkBtn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine("/muster check", 1, 1, 1); GameTooltip:Show()
+  end)
+  checkBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  checkText = adv:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  checkText:SetPoint("TOPLEFT", tools, "BOTTOMLEFT", 0, -6)
+  checkText:SetPoint("RIGHT", adv, "RIGHT", 0, 0)
+  checkText:SetJustifyH("LEFT")
+  checkText:SetText("")
 
   panel:SetScript("OnShow", function()
     refreshStatus()
@@ -365,10 +389,8 @@ do
     frames:SetChecked(DB().moveFrames ~= false)
     ShowLearn()
     ShowStyle()
-    ShowPad()
+    ShowAdv(DB().advanced)
     checkText:SetText("")
-    profiles:SetText(L.LIST:format(table.concat(Muster.Sorted(Muster.classes), ", "),
-      table.concat(Muster.Sorted(Muster.devices), ", "), table.concat(Muster.Sorted(Muster.layouts), ", ")))
   end)
 end
 
@@ -646,29 +668,16 @@ RefreshSheet = function()
   local shown = Muster.devices[sheetDevice or "naga"]
   sheet.mineText:SetText(L.UI_YOUR_DEVICE:format(mine == "deck" and L.UI_DEV_DECK
     or (mine and Muster.devices[mine] and Muster.devices[mine].title) or L.UI_DEV_NONE))
-  if sheetDevice ~= mine and sheetDevice ~= "deck" and shown then
-    sheet.useBtn:SetText(L.UI_USE_DEVICE:format(shown.title or sheetDevice))
-    sheet.useBtn:Show()
-  else
-    sheet.useBtn:Hide()
-  end
   DrawDevice(shown or {}, sheetPage)
 end
 
 do
   local sub = Title(sheet, "Muster - " .. L.UI_SHEET, L.UI_SHEET_HELP)
   -- One button per device: the drawing and the key names follow it
-  -- What you play with, and a button to switch to the device on show
+  -- What you play with; the device buttons only show how another one would look
+  -- (you change device in the main panel)
   sheet.mineText = sheet:CreateFontString(nil, "ARTWORK", "GameFontNormal")
   sheet.mineText:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -10)
-  sheet.useBtn = CreateFrame("Button", nil, sheet, "UIPanelButtonTemplate")
-  sheet.useBtn:SetSize(220, 22)
-  sheet.useBtn:SetPoint("LEFT", sheet.mineText, "RIGHT", 12, 0)
-  sheet.useBtn:SetScript("OnClick", function()
-    if sheetDevice then Run("aparato " .. sheetDevice) end
-    C_Timer.After(0.3, RefreshSheet)
-  end)
-  sheet.useBtn:Hide()
   local naga, prevD
   sheet.devButtons = {}
   for _, k in ipairs({ "naga", "keyboard", "deck", "steamcontroller", "xbox", "ps" }) do
@@ -685,6 +694,52 @@ do
   sheet.tabAnchor = naga
   canvas:SetPoint("TOPLEFT", naga, "BOTTOMLEFT", 0, -44)
 
+  -- Share: export and import your changes, or capture someone's bars to make a profile
+  local box = CreateFrame("EditBox", nil, sheet, "InputBoxTemplate")
+  box:SetSize(420, 22)
+  box:SetPoint("TOPLEFT", canvas, "BOTTOMLEFT", 6, -12)
+  box:SetAutoFocus(false)
+  box:SetMaxLetters(0)
+  box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  local function Small(text, anchor, x, w)
+    local b = CreateFrame("Button", nil, sheet, "UIPanelButtonTemplate")
+    b:SetSize(w or 100, 22)
+    b:SetPoint("LEFT", anchor, "RIGHT", x or 8, 0)
+    b:SetText(text)
+    return b
+  end
+  local exp = Small(L.UI_EXPORT, box, 10)
+  exp:SetScript("OnClick", function()
+    local text, n = Muster.Export()
+    if n == 0 then Muster.Print(L.EXPORT_EMPTY) end
+    box:SetText(text); box:SetFocus(); box:HighlightText()
+  end)
+  local imp = Small(L.UI_IMPORT, exp)
+  imp:SetScript("OnClick", function()
+    local token, n = Muster.Import(box:GetText())
+    if not token then Muster.Error(n) else Muster.Print(L.IMPORT_OK:format(n, token)) end
+    RefreshSheet()
+  end)
+  local cap = Small(L.UI_CAPTURE_SHORT, imp)
+  local function ShowCapture()
+    box:SetText(Muster.Capture()); box:SetFocus(); box:HighlightText()
+    Muster.Print(L.CAPTURE_DONE)
+  end
+  cap:SetScript("OnClick", ShowCapture)
+  cap:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(L.UI_CAPTURE_HELP, 1, 1, 1, true); GameTooltip:Show()
+  end)
+  cap:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  local shareHelp = sheet:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+  shareHelp:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -6, -6)
+  shareHelp:SetPoint("RIGHT", sheet, "RIGHT", -16, 0)
+  shareHelp:SetJustifyH("LEFT")
+  shareHelp:SetText(L.UI_SHARE_HELP)
+  function Muster.ShowCapture()
+    if Muster.OpenSheet then Muster.OpenSheet() end
+    C_Timer.After(0.2, ShowCapture)
+  end
+
   sheet:SetScript("OnShow", function()
     -- Open on your own device (the Deck on the Deck, the pad you use, the keyboard or the Naga)
     sheetDevice = sheetDevice or (Muster.DetectDevice() == "deck" and "deck") or Muster.Device()
@@ -696,83 +751,29 @@ do
 end
 
 ---------------------------------------------------------------------------
--- Share panel: export and import the editor's changes
----------------------------------------------------------------------------
-local share = CreateFrame("Frame")
-share.name = L.UI_SHARE
-share.parent = "Muster"
-
-do
-  local sub = Title(share, "Muster - " .. L.UI_SHARE, L.UI_SHARE_HELP)
-  local box = CreateFrame("EditBox", nil, share, "InputBoxTemplate")
-  box:SetSize(560, 24)
-  box:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 6, -16)
-  box:SetAutoFocus(false)
-  box:SetMaxLetters(0)
-  box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-
-  local exp = CreateFrame("Button", nil, share, "UIPanelButtonTemplate")
-  exp:SetSize(140, 22)
-  exp:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -6, -10)
-  exp:SetText(L.UI_EXPORT)
-  exp:SetScript("OnClick", function()
-    local text, n = Muster.Export()
-    if n == 0 then Muster.Print(L.EXPORT_EMPTY) end
-    box:SetText(text)
-    box:SetFocus()
-    box:HighlightText()
-  end)
-
-  local cap = CreateFrame("Button", nil, share, "UIPanelButtonTemplate")
-  cap:SetSize(220, 22)
-  cap:SetPoint("TOPLEFT", exp, "BOTTOMLEFT", 0, -24)
-  cap:SetText(L.UI_CAPTURE)
-  local capHelp = share:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-  capHelp:SetPoint("TOPLEFT", cap, "BOTTOMLEFT", 0, -6)
-  capHelp:SetPoint("RIGHT", share, "RIGHT", -16, 0)
-  capHelp:SetJustifyH("LEFT")
-  capHelp:SetText(L.UI_CAPTURE_HELP)
-  local function ShowCapture()
-    box:SetText(Muster.Capture())
-    box:SetFocus()
-    box:HighlightText()
-    Muster.Print(L.CAPTURE_DONE)
-  end
-  cap:SetScript("OnClick", ShowCapture)
-  function Muster.ShowCapture()
-    if Settings and Settings.OpenToCategory and share.musterCategory then
-      Settings.OpenToCategory(share.musterCategory:GetID())
-    else
-      Muster.OpenOptions()
-    end
-    C_Timer.After(0.2, ShowCapture)
-  end
-
-  local imp = CreateFrame("Button", nil, share, "UIPanelButtonTemplate")
-  imp:SetSize(140, 22)
-  imp:SetPoint("LEFT", exp, "RIGHT", 8, 0)
-  imp:SetText(L.UI_IMPORT)
-  imp:SetScript("OnClick", function()
-    local token, n = Muster.Import(box:GetText())
-    if not token then Muster.Error(n) else Muster.Print(L.IMPORT_OK:format(n, token)) end
-  end)
-end
-
----------------------------------------------------------------------------
 -- Registering the panels
 ---------------------------------------------------------------------------
 local function RegisterPanels()
   if Settings and Settings.RegisterCanvasLayoutCategory then
     category = Settings.RegisterCanvasLayoutCategory(panel, "Muster")
     if Settings.RegisterCanvasLayoutSubcategory then
-      Settings.RegisterCanvasLayoutSubcategory(category, sheet, L.UI_SHEET)
-      share.musterCategory = Settings.RegisterCanvasLayoutSubcategory(category, share, L.UI_SHARE)
+      sheet.musterCategory = Settings.RegisterCanvasLayoutSubcategory(category, sheet, L.UI_SHEET)
     end
     Settings.RegisterAddOnCategory(category)
   elseif InterfaceOptions_AddCategory then
     InterfaceOptions_AddCategory(panel)
     InterfaceOptions_AddCategory(sheet)
-    InterfaceOptions_AddCategory(share)
+  end
+end
+
+-- The Buttons sheet, open on your device
+function Muster.OpenSheet()
+  sheetDevice = nil
+  if sheet.musterCategory and Settings and Settings.OpenToCategory then
+    Settings.OpenToCategory(sheet.musterCategory:GetID())
+  elseif InterfaceOptionsFrame_OpenToCategory then
+    InterfaceOptionsFrame_OpenToCategory(sheet)
+    InterfaceOptionsFrame_OpenToCategory(sheet)
   end
 end
 
@@ -807,13 +808,23 @@ local menuTitle = menu:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 menuTitle:SetPoint("TOPLEFT", 10, -10)
 local menuButtons = {}
 
+local menuMode -- nil: the main list; "device": the device choice
+
+local BuildMenu
+
 local function MenuItems()
+  if menuMode == "device" then
+    local items, cur = {}, Muster.Device()
+    for _, k in ipairs(Muster.HOME_DEVICES) do
+      local dev = Muster.devices[k]
+      items[#items + 1] = { (k == cur and "> " or "") .. (dev and dev.title or k), "aparato " .. k }
+    end
+    items[#items + 1] = { "< " .. L.UI_BACK, nil, function() menuMode = nil; BuildMenu(); menu:Show() end }
+    return items
+  end
   local items = {
     { L.UI_PLACE_ALL, "" },
-    { L.UI_BARS_HERE, "ui" },
-    { L.UI_CHANGE_DEV:format(DeviceText()), "aparato" },
     { L.UI_UNDO, "deshacer" },
-    { L.UI_REVIEW, "revisar" },
   }
   -- Other styles of play, if the class has them
   local _, token = UnitClass("player")
@@ -826,26 +837,18 @@ local function MenuItems()
       if k ~= cur then items[#items + 1] = { L.UI_STYLE:format(profile.variants[k].name or k), "estilo " .. k } end
     end
   end
+  -- On the Deck the graphics change often (handheld or on the TV); elsewhere they live in Advanced
   if Muster.DetectDevice() == "deck" then
     items[#items + 1] = { L.UI_GFX_DECK, "graficos deck" }
     items[#items + 1] = { L.UI_GFX_TV, "graficos tv" }
   else
-    items[#items + 1] = { L.UI_GFX_MAX, "graficos max" }
+    items[#items + 1] = { L.UI_DEVICE_MENU:format(DeviceText()), nil, function() menuMode = "device"; BuildMenu(); menu:Show() end }
   end
-  -- Gamepad on or off by hand (the Deck on a TV is detected as home)
-  if GetCVar("GamePadEnable") == "1" then
-    items[#items + 1] = { L.UI_GAMEPAD_OFF, "mando off" }
-  else
-    local dev = Muster.devices[Muster.PadName()]
-    items[#items + 1] = { L.UI_GAMEPAD:format(dev and dev.title or "?"), "mando" }
-  end
-  items[#items + 1] = { L.UI_CHECK, "check" }
-  items[#items + 1] = { L.UI_RELOAD, "reload" }
   items[#items + 1] = { L.UI_OPTIONS, nil, function() Muster.OpenOptions() end }
   return items
 end
 
-local function BuildMenu()
+BuildMenu = function()
   menuTitle:SetText("Muster - " .. DeviceText())
   local items = MenuItems()
   local prev = menuTitle
@@ -872,6 +875,7 @@ end
 
 local function ToggleMenu(anchor)
   if menu:IsShown() then menu:Hide(); return end
+  menuMode = nil
   BuildMenu()
   menu:ClearAllPoints()
   menu:SetPoint("TOPRIGHT", anchor, "BOTTOMLEFT", 0, 0)
