@@ -95,6 +95,11 @@ if picker.SetBackdrop then
 end
 tinsert(UISpecialFrames, "MusterDevicePicker") -- Escape closes it
 do
+  local x = CreateFrame("Button", nil, picker, "UIPanelCloseButton")
+  x:SetPoint("TOPRIGHT", -6, -6)
+  x:SetScript("OnClick", function() picker:Hide() end)
+end
+do
   local title = picker:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
   title:SetPoint("TOP", 0, -20)
   title:SetText("Muster")
@@ -110,6 +115,9 @@ function Muster.AskDevice()
   local q, list = picker.q, Muster.Choices()
   local sit = Muster.Situation()
   q:SetText(sit == "docked" and L.ASK_DEVICE_DOCKED or sit == "handheld" and L.ASK_DEVICE_HANDHELD or L.ASK_DEVICE)
+  -- A gamepad that is plugged in gets "(connected)" next to its name
+  local plugged = {}
+  for _, pad in ipairs(Muster.ConnectedPads and Muster.ConnectedPads() or {}) do plugged[pad.kind] = true end
   local prev = q
   for i, key in ipairs(list) do
     local b = picker.buttons[i]
@@ -120,7 +128,7 @@ function Muster.AskDevice()
     end
     b:ClearAllPoints()
     b:SetPoint("TOP", prev, "BOTTOM", 0, prev == q and -12 or -4)
-    b:SetText(DevTitle(key))
+    b:SetText(DevTitle(key) .. (plugged[key] and (" " .. L.PICK_CONNECTED) or ""))
     b:SetScript("OnClick", function() picker:Hide(); Run("aparato " .. key) end)
     b:Show()
     prev = b
@@ -376,7 +384,33 @@ do
   end)
   review:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-  local frames = Check(panel, L.UI_FRAMES, radios.ask, -4, -8)
+  -- When a gamepad is plugged in
+  local padLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+  padLabel:SetPoint("TOPLEFT", radios.ask, "BOTTOMLEFT", 0, -12)
+  padLabel:SetText(L.UI_PAD_SWITCH)
+  local padRadios, prevPR = {}, nil
+  local function ShowPadSwitch() for m, r in pairs(padRadios) do r:SetChecked((DB().padSwitch or "ask") == m) end end
+  for _, m in ipairs({ "ask", "connect", "use", "off" }) do
+    local r = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
+    if prevPR then r:SetPoint("LEFT", prevPR.label, "RIGHT", 16, 0)
+    else r:SetPoint("TOPLEFT", padLabel, "BOTTOMLEFT", 0, -6) end
+    local label = r.text or r.Text
+    if type(label) ~= "table" then
+      label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+      label:SetPoint("LEFT", r, "RIGHT", 4, 0)
+    end
+    label:SetText(L["PADSW_" .. m:upper()])
+    r.label = label
+    r:SetScript("OnClick", function()
+      DB().padSwitch = m
+      ShowPadSwitch()
+      if m ~= "off" and Muster.PadArrived then Muster.PadArrived() end
+    end)
+    padRadios[m] = r
+    prevPR = r
+  end
+
+  local frames = Check(panel, L.UI_FRAMES, padRadios.ask, -4, -8)
   frames:SetScript("OnClick", function(self)
     DB().moveFrames = self:GetChecked() and true or false
     if DB().moveFrames and DB().lastLayout then Muster.ApplyFrames(DB().lastLayout) end
@@ -458,6 +492,7 @@ do
     hide:SetChecked(DB().minimap.hide)
     frames:SetChecked(DB().moveFrames ~= false)
     ShowLearn()
+    ShowPadSwitch()
     ShowStyle()
     ShowAdv(DB().advanced)
     outer.advChecks()

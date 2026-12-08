@@ -295,6 +295,139 @@ function Muster.CheckLearned(force)
 end
 
 ---------------------------------------------------------------------------
+-- Gamepads plugged in: which kind (by its maker), and what to do when one comes or goes.
+-- DB().padSwitch: "ask" (default), "connect" (switch when plugged in), "use" (switch when you
+-- press something on it) or "off".
+---------------------------------------------------------------------------
+local VENDORS = { [0x045E] = "xbox", [0x054C] = "ps", [0x28DE] = "valve" }
+
+local function RawState(id)
+  local g = C_GamePad
+  if not (g and g.GetDeviceRawState) then return nil end
+  local ok, s = pcall(g.GetDeviceRawState, id)
+  return ok and type(s) == "table" and s or nil
+end
+
+-- "xbox", "ps", "steamcontroller" or "deck" for a gamepad id, and its name; nil if unknown
+function Muster.PadKind(id)
+  local s = RawState(id)
+  if not s then return nil end
+  local kind = VENDORS[s.vendorID or -1]
+  local n = tostring(s.name or ""):lower()
+  if not kind then
+    if n:find("xbox") then kind = "xbox"
+    elseif n:find("playstation") or n:find("dualsense") or n:find("dualshock") or n:find("wireless controller") then kind = "ps"
+    elseif n:find("steam") then kind = "valve" end
+  end
+  -- Valve: the Deck's own controls while it is in your hands, a Steam Controller anywhere else
+  if kind == "valve" then kind = Muster.Situation() == "handheld" and "deck" or "steamcontroller" end
+  return kind, s.name
+end
+
+function Muster.ConnectedPads()
+  local out, g = {}, C_GamePad
+  if not (g and g.GetAllDeviceIDs) then return out end
+  local ok, ids = pcall(g.GetAllDeviceIDs)
+  for _, id in ipairs(ok and ids or {}) do
+    local kind, name = Muster.PadKind(id)
+    if kind then out[#out + 1] = { id = id, kind = kind, name = name } end
+  end
+  return out
+end
+
+local function SwitchToPad(p)
+  local sit, cur = Muster.Situation(), Muster.Device()
+  DB().prevDevice = DB().prevDevice or {}
+  if cur and not Muster.IsPad(cur) then DB().prevDevice[sit] = cur end
+  Muster.Run("aparato " .. p.kind)
+end
+
+local function PadTitle(kind)
+  return Muster.DevTitle and Muster.DevTitle(kind) or kind
+end
+
+StaticPopupDialogs["MUSTER_PAD"] = {
+  text = "%s",
+  button1 = YES or "Yes",
+  button2 = NO or "No",
+  OnAccept = function(self, data) SwitchToPad(data) end,
+  OnCancel = function(self, data, reason)
+    -- No: not again until it is plugged in again
+    if reason == "clicked" and data then DB().padDeclined = data.kind end
+  end,
+  timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+}
+
+StaticPopupDialogs["MUSTER_PAD_GONE"] = {
+  text = "%s",
+  button1 = YES or "Yes",
+  button2 = NO or "No",
+  OnAccept = function(self, data) Muster.Run("aparato " .. data) end,
+  timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+}
+
+-- "use": watch the pad until a button or a stick moves, then switch
+local watcher = CreateFrame("Frame")
+watcher:Hide()
+local watched, baseAxes, since = nil, nil, 0
+watcher:SetScript("OnUpdate", function(self, elapsed)
+  since = since + elapsed
+  if since < 0.2 then return end
+  since = 0
+  local s = watched and RawState(watched.id)
+  if not s then self:Hide(); return end
+  local moved = false
+  for _, b in pairs(s.rawButtons or {}) do if b then moved = true end end
+  -- Axes are compared with how they were at rest: some triggers rest at -1, not 0
+  for i, a in pairs(s.rawAxes or {}) do
+    if baseAxes and baseAxes[i] and math.abs(a - baseAxes[i]) > 0.5 then moved = true end
+  end
+  if moved and not InCombatLockdown() then
+    self:Hide()
+    SwitchToPad(watched)
+  end
+end)
+
+local function Watch(p)
+  local s = RawState(p.id)
+  watched, baseAxes, since = p, {}, 0
+  for i, a in pairs(s and s.rawAxes or {}) do baseAxes[i] = a end
+  watcher:Show()
+end
+
+-- A gamepad is there (plugged in now, or already at login): offer it, switch to it or watch it
+function Muster.PadArrived()
+  if not DB().used then return end
+  local mode = DB().padSwitch or "ask"
+  if mode == "off" or Muster.Situation() == "handheld" then return end
+  local p = Muster.ConnectedPads()[1]
+  if not p or Muster.Device() == p.kind then return end
+  if mode == "connect" then SwitchToPad(p)
+  elseif mode == "use" then Watch(p)
+  elseif DB().padDeclined ~= p.kind then
+    local dlg = StaticPopup_Show("MUSTER_PAD", L.PAD_ASK:format(PadTitle(p.kind)))
+    if dlg then dlg.data = p end
+  end
+end
+
+-- The gamepad you were playing with is gone: back to what you had before, asking unless set to switch
+function Muster.PadLeft()
+  watcher:Hide()
+  DB().padDeclined = nil
+  if not DB().used or #Muster.ConnectedPads() > 0 then return end
+  local mode = DB().padSwitch or "ask"
+  local sit, cur = Muster.Situation(), Muster.Device()
+  local prev = DB().prevDevice and DB().prevDevice[sit]
+  if mode == "off" or not prev or not Muster.IsPad(cur) or cur == "deck" then return end
+  if mode == "ask" then
+    local dlg = StaticPopup_Show("MUSTER_PAD_GONE", L.PAD_GONE_ASK:format(PadTitle(prev)))
+    if dlg then dlg.data = prev end
+  else
+    Muster.Run("aparato " .. prev)
+  end
+end
+
+---------------------------------------------------------------------------
 -- Bag macros: refresh "always" macros (bandage, potion...) when the bags change
 ---------------------------------------------------------------------------
 function Muster.RefreshMacros()
@@ -419,6 +552,7 @@ local function OnWorld()
     end
   end
   Later(2, Muster.CheckLearned)
+  Later(3, Muster.PadArrived)
 end
 
 ev:RegisterEvent("PLAYER_LOGIN")
@@ -427,6 +561,8 @@ pcall(ev.RegisterEvent, ev, "LEARNED_SPELL_IN_SKILL_LINE")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 ev:RegisterEvent("BAG_UPDATE_DELAYED")
 ev:RegisterEvent("DISPLAY_SIZE_CHANGED")
+pcall(ev.RegisterEvent, ev, "GAME_PAD_CONNECTED")
+pcall(ev.RegisterEvent, ev, "GAME_PAD_DISCONNECTED")
 -- WoW's Edit Mode can put the target frame back in its saved place when it appears
 ev:RegisterEvent("PLAYER_TARGET_CHANGED")
 ev:SetScript("OnEvent", function(_, event)
@@ -434,6 +570,10 @@ ev:SetScript("OnEvent", function(_, event)
     Later(5, OnWorld) -- give Bartender time to set up its bars
   elseif event == "DISPLAY_SIZE_CHANGED" then
     Later(1, OnWorld)
+  elseif event == "GAME_PAD_CONNECTED" then
+    Later(1, Muster.PadArrived)
+  elseif event == "GAME_PAD_DISCONNECTED" then
+    Later(1, Muster.PadLeft)
   elseif event == "LEARNED_SPELL_IN_TAB" or event == "LEARNED_SPELL_IN_SKILL_LINE" then
     if not pendingLearn then
       pendingLearn = true
