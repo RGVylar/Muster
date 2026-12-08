@@ -14,6 +14,16 @@ end
 
 local BACKDROP = BackdropTemplateMixin and "BackdropTemplate" or nil
 
+-- Profiles write names in both languages, "Batalla / Battle": keep the one for this client
+local function OneLang(text)
+  if type(text) ~= "string" then return text end
+  local es, en = text:match("^(.-)%s+/%s+(.+)$")
+  if not es then return text end
+  local loc = GetLocale and GetLocale() or ""
+  return (loc == "esES" or loc == "esMX") and es or en
+end
+Muster.OneLang = OneLang
+
 local function StatusText()
   local name, token = UnitClass("player")
   local profile = token and Muster.classes[token]
@@ -298,7 +308,7 @@ do
       r:ClearAllPoints()
       if prev then r:SetPoint("LEFT", prev.label, "RIGHT", 20, 0)
       else r:SetPoint("TOPLEFT", hStyle, "BOTTOMLEFT", 0, -6) end
-      r.label:SetText(profile.variants[key].name or key)
+      r.label:SetText(OneLang(profile.variants[key].name or key))
       r:SetChecked(key == cur)
       r:SetScript("OnClick", function()
         Run("estilo " .. key)
@@ -311,7 +321,7 @@ do
       r:Show(); r.label:Show()
       prev = r
     end
-    local d = cur and profile.variants[cur].desc
+    local d = cur and OneLang(profile.variants[cur].desc)
     styleDesc:ClearAllPoints()
     styleDesc:SetPoint("TOPLEFT", styleRadios[1], "BOTTOMLEFT", 2, -4)
     styleDesc:SetPoint("RIGHT", styleBox, "RIGHT", 0, 0)
@@ -333,7 +343,7 @@ do
   for _, m in ipairs({ "ask", "auto", "off" }) do
     local r = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
     if prevR then r:SetPoint("LEFT", prevR.label, "RIGHT", 16, 0)
-    else r:SetPoint("LEFT", learnLabel, "RIGHT", 10, 0) end
+    else r:SetPoint("TOPLEFT", learnLabel, "BOTTOMLEFT", 0, -6) end
     local label = r.text or r.Text
     if type(label) ~= "table" then
       label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
@@ -356,7 +366,7 @@ do
   end)
   review:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-  local frames = Check(panel, L.UI_FRAMES, learnLabel, -6, -8)
+  local frames = Check(panel, L.UI_FRAMES, radios.ask, -4, -8)
   frames:SetScript("OnClick", function(self)
     DB().moveFrames = self:GetChecked() and true or false
     if DB().moveFrames and DB().lastLayout then Muster.ApplyFrames(DB().lastLayout) end
@@ -461,15 +471,7 @@ end
 local function PageLabel(page)
   local profile = Profile()
   local names = profile and profile.pageNames
-  if names and names[page] then
-    -- Profiles name pages in both languages, "Batalla / Battle": keep the one for this client
-    local es, en = names[page]:match("^(.-)%s*/%s*(.+)$")
-    if es then
-      local loc = GetLocale and GetLocale() or ""
-      return (loc == "esES" or loc == "esMX") and es or en
-    end
-    return names[page]
-  end
+  if names and names[page] then return OneLang(names[page]) end
   if page == "main" then return L.PAGE_MAIN end
   if page == "stealth" then return L.PAGE_STEALTH end
   local dev = Muster.devices[sheetDevice or "naga"] or {}
@@ -700,15 +702,21 @@ RefreshSheet = function()
     x = x + w + 4
     t:SetScript("OnClick", function() sheetPage = page; RefreshSheet() end)
     if page == sheetPage then t:LockHighlight() else t:UnlockHighlight() end
+    local tfs = t:GetFontString()
+    if tfs then if page == sheetPage then tfs:SetTextColor(1, 1, 1) else tfs:SetTextColor(1, 0.82, 0) end end
     t:Show()
   end
   for i = #pages + 1, #tabs do tabs[i]:Hide() end
   canvas:ClearAllPoints()
   canvas:SetPoint("TOPLEFT", sheet.tabAnchor, "BOTTOMLEFT", 0, -8 - (row + 1) * 26 - 10)
   -- The device being shown, and a button to make it yours when it is not
-  for k, b in pairs(sheet.devButtons or {}) do
-    if k == sheetDevice then b:LockHighlight() else b:UnlockHighlight() end
+  -- The device and page on show: lit and in white; the rest in the usual gold
+  local function Mark(b, on)
+    if on then b:LockHighlight() else b:UnlockHighlight() end
+    local fs = b:GetFontString()
+    if fs then if on then fs:SetTextColor(1, 1, 1) else fs:SetTextColor(1, 0.82, 0) end end
   end
+  for k, b in pairs(sheet.devButtons or {}) do Mark(b, k == sheetDevice) end
   local mine = Muster.Device()
   local shown = Muster.devices[sheetDevice or "naga"]
   sheet.mineText:SetText(L.UI_YOUR_DEVICE:format(mine == "deck" and L.UI_DEV_DECK
@@ -723,21 +731,34 @@ do
   -- (you change device in the main panel)
   sheet.mineText = sheet:CreateFontString(nil, "ARTWORK", "GameFontNormal")
   sheet.mineText:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -10)
-  local naga, prevD
+  local naga, prevD, rowFirst
+  local devX = 0
   sheet.devButtons = {}
   for _, k in ipairs({ "naga", "keyboard", "deck", "steamcontroller", "xbox", "ps" }) do
     local b = CreateFrame("Button", nil, sheet, "UIPanelButtonTemplate")
-    b:SetSize(k == "steamcontroller" and 130 or 100, 22)
-    if prevD then b:SetPoint("LEFT", prevD, "RIGHT", 6, 0)
-    else b:SetPoint("TOPLEFT", sheet.mineText, "BOTTOMLEFT", 0, -12) end
     b:SetText(k == "naga" and L.UI_NAGA_KEYS or (Muster.devices[k] and Muster.devices[k].title) or k)
+    local fs = b:GetFontString()
+    local w = math.max(70, math.ceil((fs and fs:GetStringWidth() or 70) + 22))
+    b:SetSize(w, 22)
+    -- As wide as their text, on a second row once the drawing's width is used up
+    if prevD and devX + w <= 560 then
+      b:SetPoint("LEFT", prevD, "RIGHT", 4, 0)
+      devX = devX + w + 4
+    elseif prevD then
+      b:SetPoint("TOPLEFT", rowFirst, "BOTTOMLEFT", 0, -4)
+      rowFirst, devX = b, w + 4
+    else
+      b:SetPoint("TOPLEFT", sheet.mineText, "BOTTOMLEFT", 0, -12)
+      rowFirst, devX = b, w + 4
+    end
     b:SetScript("OnClick", function() sheetDevice = k; RefreshSheet() end)
     sheet.devButtons[k] = b
     naga = naga or b
     prevD = b
   end
-  sheet.tabAnchor = naga
-  canvas:SetPoint("TOPLEFT", naga, "BOTTOMLEFT", 0, -44)
+  -- Page tabs go under the last row of devices
+  sheet.tabAnchor = rowFirst
+  canvas:SetPoint("TOPLEFT", rowFirst, "BOTTOMLEFT", 0, -44)
 
   -- Share: export and import your changes, or capture someone's bars to make a profile
   local box = CreateFrame("EditBox", nil, sheet, "InputBoxTemplate")
