@@ -72,5 +72,12 @@ Muster.RegisterLayout("deck", {
   clamp = true,
 })
 
--- An Xbox, PlayStation or Steam Controller on a computer: the same drawn gamepad as the Deck
-Muster.RegisterLayout("pad", { base = "deck" })
+-- A gamepad on a TV or monitor (a pad on a computer, or the Deck plugged in): the same drawn gamepad
+-- as the Deck, bigger, to be seen from the sofa. x and y count in the bar's scale (see the top).
+Muster.RegisterLayout("pad", {
+  base = "deck",
+  bars = {
+    { module = "ActionBars", index = 1, point = "BOTTOM", x = -133, y = 207, scale = 1.4,
+      shape = "deck", paging = { shift = 5, alt = 6 }, center = true },
+  },
+})

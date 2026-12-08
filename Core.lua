@@ -231,9 +231,10 @@ local function WithMod(mod, key)
 end
 Muster.WithMod = WithMod
 
--- The gamepad in use: the Steam Deck on its own screen, else the one chosen in the panel (Deck by default)
+-- The gamepad in use: the device you play with when it is a pad, else the last pad chosen (Deck by default)
 function Muster.PadName()
-  if Muster.DetectDevice and Muster.DetectDevice() == "deck" then return "deck" end
+  local d = Muster.Device and Muster.Device()
+  if d and Muster.devices[d] and Muster.devices[d].pad then return d end
   local p = MusterDB and MusterDB.pad
   if p and Muster.devices[p] and Muster.devices[p].pad then return p end
   return "deck"

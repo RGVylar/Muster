@@ -9,8 +9,11 @@ local function DB()
   -- Older installs already set something up, so they count as used.
   if MusterDB.used == nil and (MusterDB.lastLayout or MusterDB.undo or MusterDB.overrides) then MusterDB.used = true end
   if MusterDB.auto == nil then MusterDB.auto = true end
+  -- What you play with, per situation: pc, handheld (Deck on its own screen), docked (Deck on a TV or monitor)
+  MusterDB.devices = MusterDB.devices or {}
+  if MusterDB.device ~= nil then MusterDB.devices.pc = MusterDB.devices.pc or MusterDB.device; MusterDB.device = nil end
   -- Installs from before the device question already used the Naga setup at home
-  if MusterDB.device == nil and MusterDB.lastLayout then MusterDB.device = "naga" end
+  if MusterDB.devices.pc == nil and MusterDB.lastLayout then MusterDB.devices.pc = "naga" end
   MusterDB.learn = MusterDB.learn or "ask" -- "ask", "auto" or "off"
   return MusterDB
 end
@@ -89,24 +92,82 @@ function Muster.Undo()
 end
 
 ---------------------------------------------------------------------------
--- Automatic device: the Steam Deck screen is 1280x800
+-- Where you are playing. Two questions, kept apart:
+--   is this computer a Steam Deck? (its graphics chip says so, whatever the screen)
+--   which screen? the Deck's own (1280x800) or a TV or monitor it is plugged into
+-- giving three situations: "pc", "handheld" and "docked". Each remembers what you play with.
 ---------------------------------------------------------------------------
-function Muster.DetectDevice()
+local function ScreenSize()
   local w, h = 0, 0
   if GetPhysicalScreenSize then w, h = GetPhysicalScreenSize() end
-  if (w == 1280 and h == 800) or (w == 800 and h == 1280) then return "deck" end
-  return "home"
+  return w, h
 end
 
--- What you play with on this computer: the Steam Deck screen says so itself; anywhere else it is
--- what you chose the first time (/muster aparato): naga, keyboard, xbox, ps or steamcontroller.
--- nil means not chosen yet.
-Muster.HOME_DEVICES = { "naga", "keyboard", "xbox", "ps", "steamcontroller" }
+local function DeckScreen()
+  local w, h = ScreenSize()
+  return (w == 1280 and h == 800) or (w == 800 and h == 1280)
+end
 
+-- The Deck's chip is an AMD "Custom GPU 0405" (LCD) or "0932" (OLED); Linux drivers call them
+-- Van Gogh and Sephiroth. nil when the game does not say.
+local gpuDeck
+local function GpuSaysDeck()
+  if gpuDeck ~= nil then return gpuDeck or nil end
+  local ok, list = pcall(function()
+    return C_VideoOptions and C_VideoOptions.GetGxAdapterInfo and C_VideoOptions.GetGxAdapterInfo()
+  end)
+  gpuDeck = false
+  if ok and type(list) == "table" then
+    for _, a in ipairs(list) do
+      local n = type(a) == "table" and tostring(a.name or ""):lower() or ""
+      if n:find("custom gpu 0405") or n:find("custom gpu 0932") or n:find("van ?gogh")
+        or n:find("sephiroth") or n:find("aerith") then gpuDeck = true end
+    end
+    if #list > 0 then return gpuDeck end
+  end
+  return nil
+end
+Muster.GpuSaysDeck = GpuSaysDeck
+
+function Muster.IsDeck()
+  local db = DB()
+  if db.isDeck ~= nil then return db.isDeck end -- set by hand in Advanced
+  if GpuSaysDeck() then return true end
+  -- The game would not say: its own screen gives it away, and once seen it is remembered
+  if DeckScreen() then db.deckSeen = true end
+  return db.deckSeen and true or false
+end
+
+function Muster.Situation()
+  if not Muster.IsDeck() then return "pc" end
+  -- With auto detection off the Deck counts as handheld, as before
+  if DeckScreen() or not DB().auto then return "handheld" end
+  return "docked"
+end
+
+-- Old name, still used here and there: "deck" while playing the Deck in your hands
+function Muster.DetectDevice()
+  return Muster.Situation() == "handheld" and "deck" or "home"
+end
+
+-- What can be chosen where: the Deck's own controls only on a Deck
+Muster.HOME_DEVICES = { "naga", "keyboard", "xbox", "ps", "steamcontroller" }
+Muster.DECK_DEVICES = { "deck", "xbox", "ps", "steamcontroller", "keyboard", "naga" }
+function Muster.Choices()
+  return Muster.IsDeck() and Muster.DECK_DEVICES or Muster.HOME_DEVICES
+end
+
+-- What you play with now. The Deck in your hands needs no question; elsewhere nil means not chosen yet.
 function Muster.Device()
-  if Muster.DetectDevice() == "deck" then return "deck" end
-  local d = DB().device
+  local sit = Muster.Situation()
+  local d = DB().devices[sit]
   if d and Muster.devices[d] then return d end
+  if sit == "handheld" then return "deck" end
+end
+
+function Muster.SetDevice(key)
+  DB().devices[Muster.Situation()] = key
+  if Muster.IsPad(key) then DB().pad = key end
 end
 
 function Muster.IsPad(name)
@@ -114,31 +175,42 @@ function Muster.IsPad(name)
   return dev and dev.pad and true or false
 end
 
--- The screen layout that goes with each device: the Naga's three blocks, one row for the keyboard,
--- a gamepad drawn on screen for the pads
+-- The screen layout for a device: the Naga's three blocks, one row for the keyboard, and a gamepad
+-- drawn on screen for the pads (bigger on a TV or monitor, to be seen from the sofa)
 function Muster.LayoutFor(dev)
-  if dev == "deck" then return "deck" end
   if dev == "keyboard" then return "keyboard" end
-  if Muster.IsPad(dev) then return "pad" end
+  if Muster.IsPad(dev) then return Muster.Situation() == "handheld" and "deck" or "pad" end
   return "home"
 end
 
--- Returns the list of /muster commands needed to match this device, possibly empty,
--- and "deck" or "home" for the message
+-- Graphics that go with the screen, only on a Deck
+local SIT_GFX = { handheld = "graficos deck", docked = "graficos tv" }
+
+-- Returns the list of /muster commands needed to match where you are, possibly empty, and the situation.
+-- When the situation changed since last time everything is set up again (keys, bars, graphics).
 function Muster.AutoDeviceCommands()
-  local where = Muster.DetectDevice()
+  local sit = Muster.Situation()
   local dev = Muster.Device()
   local cmds = {}
-  if not dev then return cmds, where end
+  if not dev then return cmds, sit end
+  local db = DB()
+  -- A computer that was already set up before situations existed: nothing to redo
+  if db.lastSituation == nil and sit == "pc" then db.lastSituation = "pc" end
+  if db.lastSituation ~= sit then
+    db.lastSituation = sit
+    cmds[#cmds + 1] = ""
+    if SIT_GFX[sit] and db.autoGfx ~= false then cmds[#cmds + 1] = SIT_GFX[sit] end
+    return cmds, sit
+  end
   local want = Muster.LayoutFor(dev)
   local pad = GetCVar("GamePadEnable") == "1"
   if Muster.IsPad(dev) and not pad then cmds[#cmds + 1] = "mando" end
   -- With the Naga or the keyboard only the Deck's own gamepad mode is turned off: a pad you plug in stays on
   if not Muster.IsPad(dev) and pad and Muster.PadName() == "deck" then cmds[#cmds + 1] = "mando off" end
   -- Per character: each one has its own Bartender profile, so a new character gets the bars placed too
-  local mine = DB().charLayout and DB().charLayout[Muster.CharKey()]
+  local mine = db.charLayout and db.charLayout[Muster.CharKey()]
   if _G.Bartender4 and mine ~= want then cmds[#cmds + 1] = "ui " .. want end
-  return cmds, where
+  return cmds, sit
 end
 
 ---------------------------------------------------------------------------
@@ -337,9 +409,12 @@ local function OnWorld()
   -- WoW's Edit Mode puts the health frames back where it saved them at login: place them again
   if DB().lastLayout then Muster.ApplyFrames(DB().lastLayout) end
   if DB().auto then
-    local cmds, want = Muster.AutoDeviceCommands()
-    if #cmds > 0 then
-      Muster.Print(L.AUTO_DEVICE:format(want == "deck" and "Steam Deck" or L.HOME))
+    local cmds, sit = Muster.AutoDeviceCommands()
+    if not Muster.Device() then
+      -- First time with the Deck plugged into a screen: ask what you play with there
+      if Muster.AskDevice then Muster.AskDevice() end
+    elseif #cmds > 0 then
+      Muster.Print(L.AUTO_DEVICE:format(L["SIT_" .. sit:upper()]))
       for _, c in ipairs(cmds) do Muster.Run(c) end
     end
   end

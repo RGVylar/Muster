@@ -54,11 +54,17 @@ local panel = CreateFrame("Frame")
 panel.name = "Muster"
 local category
 
+-- A device's name in lists: the Deck's is "Deck controls", the hands-on choice
+local function DevTitle(k)
+  if k == "deck" then return L.DECK_CONTROLS end
+  local dev = Muster.devices[k]
+  return dev and dev.title or k
+end
+Muster.DevTitle = DevTitle
+
 local function DeviceText()
   local d = Muster.Device()
-  if d == "deck" then return L.UI_DEV_DECK end
-  local dev = d and Muster.devices[d]
-  return dev and (dev.title or d) or L.UI_DEV_NONE
+  return d and DevTitle(d) or L.UI_DEV_NONE
 end
 
 ---------------------------------------------------------------------------
@@ -84,21 +90,35 @@ do
   title:SetText("Muster")
   local q = picker:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
   q:SetPoint("TOP", title, "BOTTOM", 0, -8)
-  q:SetText(L.ASK_DEVICE)
-  local prev = q
-  for _, key in ipairs(Muster.HOME_DEVICES) do
-    local b = CreateFrame("Button", nil, picker, "UIPanelButtonTemplate")
-    b:SetSize(220, 24)
-    b:SetPoint("TOP", prev, "BOTTOM", 0, prev == q and -12 or -4)
-    local dev = Muster.devices[key]
-    b:SetText(dev and dev.title or key)
-    b:SetScript("OnClick", function() picker:Hide(); Run("aparato " .. key) end)
-    prev = b
-  end
-  picker:SetSize(270, 20 + 22 + 8 + 14 + 12 + #Muster.HOME_DEVICES * 28 + 18)
+  q:SetWidth(250)
+  picker.q = q
+  picker.buttons = {}
 end
 
-function Muster.AskDevice() picker:Show() end
+-- The question changes with where you are: a computer, or the Deck plugged into a screen
+function Muster.AskDevice()
+  local q, list = picker.q, Muster.Choices()
+  local sit = Muster.Situation()
+  q:SetText(sit == "docked" and L.ASK_DEVICE_DOCKED or sit == "handheld" and L.ASK_DEVICE_HANDHELD or L.ASK_DEVICE)
+  local prev = q
+  for i, key in ipairs(list) do
+    local b = picker.buttons[i]
+    if not b then
+      b = CreateFrame("Button", nil, picker, "UIPanelButtonTemplate")
+      b:SetSize(220, 24)
+      picker.buttons[i] = b
+    end
+    b:ClearAllPoints()
+    b:SetPoint("TOP", prev, "BOTTOM", 0, prev == q and -12 or -4)
+    b:SetText(DevTitle(key))
+    b:SetScript("OnClick", function() picker:Hide(); Run("aparato " .. key) end)
+    b:Show()
+    prev = b
+  end
+  for i = #list + 1, #picker.buttons do picker.buttons[i]:Hide() end
+  picker:SetSize(290, 20 + 22 + 8 + q:GetStringHeight() + 12 + #list * 28 + 18)
+  picker:Show()
+end
 
 -- What needs doing before Muster can work here, one line each; empty when all is fine
 local function Problems()
@@ -191,17 +211,15 @@ do
   local devLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
   devLabel:SetPoint("TOPLEFT", hDev, "BOTTOMLEFT", 2, -12)
   devLabel:SetText(L.UI_PLAY_WITH)
-  local devRadios, prevDv = {}, nil
-  for _, k in ipairs(Muster.HOME_DEVICES) do
+  local devRadios = {}
+  for _, k in ipairs(Muster.DECK_DEVICES) do
     local r = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
-    if prevDv then r:SetPoint("LEFT", prevDv.label, "RIGHT", 14, 0)
-    else r:SetPoint("LEFT", devLabel, "RIGHT", 10, 0) end
     local label = r.text or r.Text
     if type(label) ~= "table" then
       label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
       label:SetPoint("LEFT", r, "RIGHT", 4, 0)
     end
-    label:SetText(Muster.devices[k] and Muster.devices[k].title or k)
+    label:SetText(DevTitle(k))
     r.label = label
     r:SetScript("OnClick", function()
       Run("aparato " .. k)
@@ -212,7 +230,6 @@ do
     end)
     r:SetScript("OnLeave", function() GameTooltip:Hide() end)
     devRadios[k] = r
-    prevDv = r
   end
   local devNote = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
   devNote:SetPoint("TOPLEFT", devLabel, "BOTTOMLEFT", 0, -12)
@@ -223,8 +240,24 @@ do
   seeBtn:SetScript("OnClick", function() if Muster.OpenSheet then Muster.OpenSheet() end end)
   panel.showDevice = function()
     local d = Muster.Device()
-    for k, r in pairs(devRadios) do r:SetChecked(d == k) end
-    devNote:SetText(d == "deck" and L.UI_ON_DECK or L.UI_DECK_AUTO)
+    for _, r in pairs(devRadios) do r:Hide(); r.label:Hide() end
+    local prev, rowStart
+    local list = Muster.Choices()
+    for i, k in ipairs(list) do
+      local r = devRadios[k]
+      r:ClearAllPoints()
+      -- Six choices (on a Deck) do not fit in one line: three and three
+      if #list > 5 and i == 4 then r:SetPoint("TOPLEFT", rowStart, "BOTTOMLEFT", 0, -4); rowStart = r
+      elseif prev then r:SetPoint("LEFT", prev.label, "RIGHT", 14, 0)
+      else r:SetPoint("LEFT", devLabel, "RIGHT", 10, 0); rowStart = r end
+      r:SetChecked(d == k)
+      r:Show(); r.label:Show()
+      prev = r
+    end
+    local sit = Muster.Situation()
+    devNote:ClearAllPoints()
+    devNote:SetPoint("TOPLEFT", devLabel, "BOTTOMLEFT", 0, rowStart and rowStart ~= devRadios[list[1]] and -40 or -12)
+    devNote:SetText(L["UI_SIT_" .. sit:upper()])
   end
 
   -- Style of play: the class's styles as radio buttons, only for classes that have more than one
@@ -340,7 +373,7 @@ do
   local adv = CreateFrame("Frame", nil, panel)
   adv:SetPoint("TOPLEFT", advBtn, "BOTTOMLEFT", 0, -4)
   adv:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
-  adv:SetHeight(150)
+  adv:SetHeight(200)
   local function ShowAdv(open)
     DB().advanced = open and true or false
     advBtn:SetText((open and "v " or "> ") .. L.UI_ADVANCED)
@@ -376,8 +409,19 @@ do
     GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine("/muster check", 1, 1, 1); GameTooltip:Show()
   end)
   checkBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  local isDeck = Check(adv, L.UI_IS_DECK, tools, -2, -6)
+  isDeck:SetScript("OnClick", function(self)
+    DB().isDeck = self:GetChecked() and true or false
+    if refreshStatus then refreshStatus() end
+  end)
+  local autoGfx = Check(adv, L.UI_AUTO_GFX, isDeck, 0, 0)
+  autoGfx:SetScript("OnClick", function(self) DB().autoGfx = self:GetChecked() and true or false end)
+  panel.advChecks = function()
+    isDeck:SetChecked(Muster.IsDeck())
+    autoGfx:SetChecked(DB().autoGfx ~= false)
+  end
   checkText = adv:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-  checkText:SetPoint("TOPLEFT", tools, "BOTTOMLEFT", 0, -6)
+  checkText:SetPoint("TOPLEFT", autoGfx, "BOTTOMLEFT", 2, -6)
   checkText:SetPoint("RIGHT", adv, "RIGHT", 0, 0)
   checkText:SetJustifyH("LEFT")
   checkText:SetText("")
@@ -390,6 +434,7 @@ do
     ShowLearn()
     ShowStyle()
     ShowAdv(DB().advanced)
+    panel.advChecks()
     checkText:SetText("")
   end)
 end
@@ -815,9 +860,8 @@ local BuildMenu
 local function MenuItems()
   if menuMode == "device" then
     local items, cur = {}, Muster.Device()
-    for _, k in ipairs(Muster.HOME_DEVICES) do
-      local dev = Muster.devices[k]
-      items[#items + 1] = { (k == cur and "> " or "") .. (dev and dev.title or k), "aparato " .. k }
+    for _, k in ipairs(Muster.Choices()) do
+      items[#items + 1] = { (k == cur and "> " or "") .. DevTitle(k), "aparato " .. k }
     end
     items[#items + 1] = { "< " .. L.UI_BACK, nil, function() menuMode = nil; BuildMenu(); menu:Show() end }
     return items
@@ -837,12 +881,11 @@ local function MenuItems()
       if k ~= cur then items[#items + 1] = { L.UI_STYLE:format(profile.variants[k].name or k), "estilo " .. k } end
     end
   end
-  -- On the Deck the graphics change often (handheld or on the TV); elsewhere they live in Advanced
-  if Muster.DetectDevice() == "deck" then
+  items[#items + 1] = { L.UI_DEVICE_MENU:format(DeviceText()), nil, function() menuMode = "device"; BuildMenu(); menu:Show() end }
+  -- On the Deck the graphics change with the screen; elsewhere they live in Advanced
+  if Muster.IsDeck() then
     items[#items + 1] = { L.UI_GFX_DECK, "graficos deck" }
     items[#items + 1] = { L.UI_GFX_TV, "graficos tv" }
-  else
-    items[#items + 1] = { L.UI_DEVICE_MENU:format(DeviceText()), nil, function() menuMode = "device"; BuildMenu(); menu:Show() end }
   end
   items[#items + 1] = { L.UI_OPTIONS, nil, function() Muster.OpenOptions() end }
   return items

@@ -29,8 +29,7 @@ commands[""] = function()
   if not profile then return end
   local dev, failed
   if Muster.IsPad(which) then
-    if which ~= "deck" then Muster.DB().pad = which end
-    dev, failed = Muster.BindDevice(Muster.PadName())
+    dev, failed = Muster.BindDevice(which)
   else
     -- The Deck's gamepad mode may have come over with the account settings
     if GetCVar("GamePadEnable") == "1" and Muster.PadName() == "deck" then Muster.GamepadOff() end
@@ -54,17 +53,18 @@ end
 -- Without a name it shows the question. Choosing one sets everything up for it.
 local DEVICE_ALIASES = { teclado = "keyboard", keyboard = "keyboard", naga = "naga", raton = "naga",
   ["ratón"] = "naga", xbox = "xbox", ps = "ps", playstation = "ps", dualsense = "ps",
-  steamcontroller = "steamcontroller", steam = "steamcontroller" }
+  steamcontroller = "steamcontroller", steam = "steamcontroller", deck = "deck", steamdeck = "deck" }
 commands.aparato = function(arg)
   if arg == "" then
     if Muster.AskDevice then Muster.AskDevice() end
     return
   end
   local key = DEVICE_ALIASES[arg]
+  if key == "deck" and not Muster.IsDeck() then key = nil end
   if not key then Muster.Print(L.ASK_DEVICE_TEXT); return end
   if InCombat() then return end
-  Muster.DB().device = key
-  if Muster.IsPad(key) then Muster.DB().pad = key end
+  Muster.SetDevice(key)
+  Muster.DB().lastSituation = Muster.Situation()
   Muster.Print(L.DEVICE_SET:format(Muster.devices[key].title or key))
   commands[""]()
 end
@@ -147,10 +147,10 @@ commands.auto = function(arg)
   elseif arg == "on" or arg == "si" or arg == "sí" then db.auto = true
   else
     local cmds, want = Muster.AutoDeviceCommands()
-    Muster.Print(L.AUTO_STATE:format(db.auto and L.UI_YES or L.UI_NO, want == "deck" and "Steam Deck" or L.HOME))
+    Muster.Print(L.AUTO_STATE:format(db.auto and L.UI_YES or L.UI_NO, L["SIT_" .. Muster.Situation():upper()]))
     return
   end
-  Muster.Print(L.AUTO_STATE:format(db.auto and L.UI_YES or L.UI_NO, Muster.DetectDevice() == "deck" and "Steam Deck" or L.HOME))
+  Muster.Print(L.AUTO_STATE:format(db.auto and L.UI_YES or L.UI_NO, L["SIT_" .. Muster.Situation():upper()]))
 end
 
 commands.aprender = function(arg)
