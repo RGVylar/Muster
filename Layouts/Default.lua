@@ -20,6 +20,8 @@ Muster.RegisterLayout("home", {
     { module = "ActionBars", index = 6, point = "BOTTOM", x = 120,  y = 215, scale = 1, rows = 4 }, -- Alt layer, right
     { module = "StatusTrackingBar",     point = "BOTTOM", x = -596, y = 36, center = true }, -- top edge: it hangs below y
     { module = "BagBar",                point = "BOTTOMRIGHT", x = -235, y = 40, scale = 0.7 },
+    -- The game menu buttons go above the bags: left in the middle they sit under the Naga block
+    { module = "MicroMenu",             point = "BOTTOMRIGHT", x = -235, y = 80, scale = 0.7 },
   },
   -- Your health beside the Shift block and the target's beside the Alt block, never under them
   frames = {
