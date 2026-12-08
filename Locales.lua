@@ -5,6 +5,7 @@ local L = {
   enUS = {
     COMBAT        = "leave combat first.",
     NO_BARTENDER  = "Bartender4 not found.",
+    NO_BT_HINT    = "abilities placed, but the bars cannot be arranged: turn on Bartender4 for this character (AddOns at character select).",
     NO_PROFILE    = "there is no profile for your class yet (%s). Put your bars the way you like them, then press \"Capture my current bars\" in the Muster panel and share the text: that becomes the profile.",
     BASIC_PROFILE = "this class has a basic profile, not tested in game yet. If you play it and something is off, fix your bars and press \"Capture my current bars\" in the panel to share them.",
     PLACED        = "bars and keys set: profile %s, device %s.",
@@ -27,6 +28,7 @@ local L = {
     UI_RELOAD     = "Reload UI",
     UI_SEC_STYLE  = "Style of play",
     UI_REVIEW     = "Check for new spells",
+    UI_BARS_HERE  = "Place the bars (/muster ui)",
     LEARN_NONE    = "nothing new to place: your bars already have everything you know.",
     UI_STYLE      = "Style: %s",
     NO_VARIANTS   = "your class has only one style.",
@@ -123,7 +125,7 @@ local L = {
     GFX_NONE      = "no earlier graphics saved: nothing to put back.",
     HELP = {
       "/muster - place your class abilities and bind the Naga keys",
-      "/muster ui [layout] - position the bars (home, deck)",
+      "/muster ui [layout] - position the bars (home, deck; none = this device)",
       "/muster check - list what falls off screen",
       "/muster mando - bind the gamepad (Steam Deck, WoW gamepad mode)",
       "/muster mando off - turn gamepad mode off (at home)",
@@ -146,6 +148,7 @@ local L = {
   esES = {
     COMBAT        = "sal de combate primero.",
     NO_BARTENDER  = "no encuentro Bartender4.",
+    NO_BT_HINT    = "habilidades colocadas, pero no puedo colocar las barras: activa Bartender4 para este personaje (AddOns, en la pantalla de personajes).",
     NO_PROFILE    = "aún no hay perfil para tu clase (%s). Pon tus barras a tu gusto, pulsa \"Capturar mis barras actuales\" en el panel de Muster y comparte el texto: con eso se hace el perfil.",
     BASIC_PROFILE = "esta clase tiene un perfil básico, sin probar todavía en el juego. Si la juegas y algo no cuadra, arregla tus barras y pulsa \"Capturar mis barras actuales\" en el panel para compartirlas.",
     PLACED        = "barras y teclas colocadas: perfil %s, aparato %s.",
@@ -168,6 +171,7 @@ local L = {
     UI_RELOAD     = "Recargar interfaz",
     UI_SEC_STYLE  = "Estilo de juego",
     UI_REVIEW     = "Revisar habilidades nuevas",
+    UI_BARS_HERE  = "Colocar las barras (/muster ui)",
     LEARN_NONE    = "no hay nada nuevo que colocar: tus barras ya tienen todo lo que conoces.",
     UI_STYLE      = "Estilo: %s",
     NO_VARIANTS   = "tu clase solo tiene un estilo.",
@@ -264,7 +268,7 @@ local L = {
     GFX_NONE      = "no hay gráficos anteriores guardados: nada que devolver.",
     HELP = {
       "/muster - coloca las habilidades de tu clase y asigna las teclas del Naga",
-      "/muster ui [diseño] - coloca las barras (home, deck)",
+      "/muster ui [diseño] - coloca las barras (home, deck; sin nada = este aparato)",
       "/muster check - dice qué se sale de la pantalla",
       "/muster mando - asigna el mando (Steam Deck, modo mando de WoW)",
       "/muster mando off - desactiva el modo mando (en casa)",

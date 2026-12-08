@@ -720,6 +720,7 @@ local menuButtons = {}
 local function MenuItems()
   local items = {
     { L.UI_PLACE_ALL, "" },
+    { L.UI_BARS_HERE, "ui" },
     { L.UI_UNDO, "deshacer" },
     { L.UI_REVIEW, "revisar" },
   }

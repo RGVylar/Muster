@@ -26,11 +26,14 @@ commands[""] = function()
   Muster.Print(L.PLACED:format(className, dev and (dev.title or dev.name) or "-"))
   if failed and #failed > 0 then Muster.Error(L.BIND_FAILED:format(table.concat(failed, ", "))) end
   if #missing > 0 then Muster.Print(L.MISSING:format(table.concat(missing, ", "))) end
+  -- And the bars on screen for the device you are on: /muster sets up everything
+  if _G.Bartender4 then Muster.ApplyLayout(Muster.DetectDevice()) else Muster.Print(L.NO_BT_HINT) end
 end
 
+-- /muster ui [home | deck]: without a name, the one for the device you are on
 commands.ui = function(arg)
   if InCombat() then return end
-  Muster.ApplyLayout(arg ~= "" and arg or "home")
+  Muster.ApplyLayout(arg ~= "" and arg or Muster.DetectDevice())
 end
 commands.uideck = function() commands.ui("deck") end -- old spelling
 

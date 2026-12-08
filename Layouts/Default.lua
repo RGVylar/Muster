@@ -2,6 +2,8 @@
 -- x and y place the bar's TOP-LEFT corner relative to that point: Bartender bars grow right and down
 -- from it. To centre a bar under BOTTOM, use x = -(its width) / 2.
 -- A layout can start from another one with base = "name" and change only some bars.
+-- hideOthers = true hides the action bars the layout does not list; hideModules = { "BlizzardArt" }
+-- hides those Bartender modules (Shapes.lua). A base layout's values count unless changed.
 -- clamp = true moves anything that falls off screen back inside afterwards.
 -- center = true on a bar measures it after placing it and centres it horizontally on the screen.
 -- rows = n sets how many rows of buttons an action bar has (12 buttons: 4 rows = 3 wide, 3 rows = 4 wide).
@@ -24,6 +26,9 @@ Muster.RegisterLayout("home", {
     { name = "PlayerFrame", point = "TOPRIGHT", bar = { module = "ActionBars", index = 5, button = 1 }, rel = "TOPLEFT",  x = -10, y = 0 },
     { name = "TargetFrame", point = "TOPLEFT",  bar = { module = "ActionBars", index = 6, button = 3 }, rel = "TOPRIGHT", x = 10,  y = 0 },
   },
+  -- Only the three blocks: no bars 2-4 and no Blizzard art with its empty slots along the bottom
+  hideOthers = true,
+  hideModules = { "BlizzardArt" },
   clamp = true,
 })
 

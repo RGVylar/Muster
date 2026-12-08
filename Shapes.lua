@@ -55,10 +55,17 @@ local function SetShape(bar, shape)
   end
 end
 
+-- Bartender keeps a profile per character, so what a bar was like before Muster is kept per character too
 local function Before(index)
   local db = Muster.DB()
-  db.barsBefore = db.barsBefore or {}
-  return db.barsBefore, tostring(index)
+  db.barsBeforeChar = db.barsBeforeChar or {}
+  local who = Muster.CharKey()
+  if not db.barsBeforeChar[who] then
+    -- Older versions kept one table for the whole account: the first character to come by takes it
+    db.barsBeforeChar[who] = db.barsBefore or {}
+    db.barsBefore = nil
+  end
+  return db.barsBeforeChar[who], tostring(index)
 end
 
 local function SetPaging(bar, index, paging)
@@ -106,17 +113,37 @@ local function ActionBarEntries(layout, out)
   return out
 end
 
--- Shape, paging and visibility of every action bar for this layout
+-- A layout setting, following its base
+local function Opt(layout, key)
+  while layout do
+    if layout[key] ~= nil then return layout[key] end
+    layout = layout.base and Muster.layouts[layout.base]
+  end
+end
+
+-- Bartender modules a layout may hide (hideModules); any of them is shown again by a layout that does not
+Muster.HIDEABLE_MODULES = { "BlizzardArt" }
+
+-- Shape, paging and visibility of every action bar for this layout.
+-- hideOthers = true hides the action bars the layout does not list (a new character's Bartender
+-- profile comes with bars 2-4 and the Blizzard art across the bottom of the screen).
 function Muster.ApplyBarLooks(layout)
   local BT = _G.Bartender4
   local AB = BT and BT:GetModule("ActionBars", true)
   if not (AB and AB.actionbars) or InCombatLockdown() then return end
   local entries = ActionBarEntries(layout)
+  local others = Opt(layout, "hideOthers")
   for index, bar in pairs(AB.actionbars) do
-    local b = entries[index] or {}
-    SetShape(bar, b.shape)
-    SetPaging(bar, index, b.paging)
-    SetHidden(bar, index, b.hidden)
+    local b = entries[index]
+    SetShape(bar, b and b.shape)
+    SetPaging(bar, index, b and b.paging)
+    if b then SetHidden(bar, index, b.hidden) else SetHidden(bar, index, others and true or nil) end
+  end
+  local hide = {}
+  for _, name in ipairs(Opt(layout, "hideModules") or {}) do hide[name] = true end
+  for _, name in ipairs(Muster.HIDEABLE_MODULES) do
+    local mod = BT:GetModule(name, true)
+    if mod and mod.bar then SetHidden(mod.bar, "mod:" .. name, hide[name] or nil) end
   end
 end
 

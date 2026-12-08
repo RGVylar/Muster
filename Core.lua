@@ -6,6 +6,11 @@ local L = ns.L
 local Muster = { classes = {}, devices = {}, layouts = {}, L = L }
 _G.Muster = Muster
 
+-- This character, as Name-Realm (Bartender keeps a profile per character)
+function Muster.CharKey()
+  return (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+end
+
 function Muster.Print(msg) print("|cffffcc00Muster:|r " .. msg) end
 function Muster.Error(msg) print("|cffff4444Muster:|r " .. msg) end
 
@@ -406,6 +411,8 @@ function Muster.ApplyLayout(name)
   ApplyBars(layout, done)
   MusterDB = MusterDB or {}
   MusterDB.lastLayout = name
+  MusterDB.charLayout = MusterDB.charLayout or {}
+  MusterDB.charLayout[Muster.CharKey()] = name
   for _ in pairs(done) do n = n + 1 end
   local msg = L.LAYOUT_DONE:format(name, n)
   if layout.clamp then
