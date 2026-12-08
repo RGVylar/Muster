@@ -196,6 +196,16 @@ local function Row(parent, anchor, items, width, height, y)
 end
 
 do
+  -- Everything sits in a scrolling area: with Advanced open it is taller than the options window
+  local outer = panel
+  local scroll = CreateFrame("ScrollFrame", nil, outer, "UIPanelScrollFrameTemplate")
+  scroll:SetPoint("TOPLEFT", 0, -4)
+  scroll:SetPoint("BOTTOMRIGHT", -28, 4)
+  local panel = CreateFrame("Frame", nil, scroll)
+  panel:SetSize(600, 700)
+  scroll:SetScrollChild(panel)
+  scroll:SetScript("OnSizeChanged", function(self, w) if w and w > 0 then panel:SetWidth(w) end end)
+  outer.content = panel
   local sub = Title(panel, "Muster", L.UI_SUBTITLE)
   -- Only shown when something needs doing, with what to do
   local warn = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
@@ -207,7 +217,7 @@ do
     local t = Problems()
     warn:SetText(t)
     warn:SetHeight(t == "" and 1 or warn:GetStringHeight() + 2)
-    if panel.showDevice then panel.showDevice() end
+    if outer.showDevice then outer.showDevice() end
   end
 
   -- Everyday actions, big
@@ -248,7 +258,7 @@ do
   seeBtn:SetPoint("LEFT", devNote, "RIGHT", 12, 0)
   seeBtn:SetText(L.UI_SEE_BUTTONS)
   seeBtn:SetScript("OnClick", function() if Muster.OpenSheet then Muster.OpenSheet() end end)
-  panel.showDevice = function()
+  outer.showDevice = function()
     local d = Muster.Device()
     for _, r in pairs(devRadios) do r:Hide(); r.label:Hide() end
     local prev, rowStart
@@ -374,7 +384,7 @@ do
 
   local hide = Check(panel, L.UI_HIDE_BTN, frames, 0, 0)
   hide:SetScript("OnClick", function(self) Muster.SetMinimapHidden(self:GetChecked()) end)
-  panel.hide = hide
+  outer.hide = hide
 
   -- Advanced, folded: what is rarely touched
   local advBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
@@ -388,6 +398,12 @@ do
     DB().advanced = open and true or false
     advBtn:SetText((open and "v " or "> ") .. L.UI_ADVANCED)
     if open then adv:Show() else adv:Hide() end
+    -- The scrolling area is as tall as what is shown, from the title to the last line
+    C_Timer.After(0, function()
+      local top, last = panel:GetTop(), open and adv or advBtn
+      local bottom = last:GetBottom()
+      if top and bottom then panel:SetHeight(top - bottom + 30) end
+    end)
   end
   advBtn:SetScript("OnClick", function() ShowAdv(not DB().advanced) end)
 
@@ -426,7 +442,7 @@ do
   end)
   local autoGfx = Check(adv, L.UI_AUTO_GFX, isDeck, 0, 0)
   autoGfx:SetScript("OnClick", function(self) DB().autoGfx = self:GetChecked() and true or false end)
-  panel.advChecks = function()
+  outer.advChecks = function()
     isDeck:SetChecked(Muster.IsDeck())
     autoGfx:SetChecked(DB().autoGfx ~= false)
   end
@@ -436,7 +452,7 @@ do
   checkText:SetJustifyH("LEFT")
   checkText:SetText("")
 
-  panel:SetScript("OnShow", function()
+  outer:SetScript("OnShow", function()
     refreshStatus()
     auto:SetChecked(DB().auto)
     hide:SetChecked(DB().minimap.hide)
@@ -444,7 +460,7 @@ do
     ShowLearn()
     ShowStyle()
     ShowAdv(DB().advanced)
-    panel.advChecks()
+    outer.advChecks()
     checkText:SetText("")
   end)
 end
