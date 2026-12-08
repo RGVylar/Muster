@@ -16,25 +16,59 @@ end
 
 local commands = {}
 
--- /muster: class abilities on the bars + Naga keys
+-- /muster: class abilities on the bars, the keys of your device and the bars on screen.
+-- The first time (no device chosen and not on the Deck) it asks what you play with.
 commands[""] = function()
   if InCombat() then return end
+  local which = Muster.Device()
+  if not which then
+    if Muster.AskDevice then Muster.AskDevice() else Muster.Print(L.ASK_DEVICE_TEXT) end
+    return
+  end
   local profile, missing = Muster.ApplyClass()
   if not profile then return end
-  local dev, failed = Muster.BindDevice("naga")
+  local dev, failed
+  if Muster.IsPad(which) then
+    if which ~= "deck" then Muster.DB().pad = which end
+    dev, failed = Muster.BindDevice(Muster.PadName())
+  else
+    -- The Deck's gamepad mode may have come over with the account settings
+    if GetCVar("GamePadEnable") == "1" and Muster.PadName() == "deck" then Muster.GamepadOff() end
+    dev, failed = Muster.BindDevice(which)
+  end
   local className = UnitClass("player") or profile.token
   Muster.Print(L.PLACED:format(className, dev and (dev.title or dev.name) or "-"))
   if failed and #failed > 0 then Muster.Error(L.BIND_FAILED:format(table.concat(failed, ", "))) end
   if #missing > 0 then Muster.Print(L.MISSING:format(table.concat(missing, ", "))) end
   -- And the bars on screen for the device you are on: /muster sets up everything
-  if _G.Bartender4 then Muster.ApplyLayout(Muster.DetectDevice()) else Muster.Print(L.NO_BT_HINT) end
+  if _G.Bartender4 then Muster.ApplyLayout(Muster.LayoutFor(which)) else Muster.Print(L.NO_BT_HINT) end
 end
 
--- /muster ui [home | deck]: without a name, the one for the device you are on
+-- /muster ui [home | keyboard | pad | deck]: without a name, the one for your device
 commands.ui = function(arg)
   if InCombat() then return end
-  Muster.ApplyLayout(arg ~= "" and arg or Muster.DetectDevice())
+  Muster.ApplyLayout(arg ~= "" and arg or Muster.LayoutFor(Muster.Device() or "naga"))
 end
+
+-- /muster aparato [naga | teclado | xbox | ps | steamcontroller]: what you play with on this computer.
+-- Without a name it shows the question. Choosing one sets everything up for it.
+local DEVICE_ALIASES = { teclado = "keyboard", keyboard = "keyboard", naga = "naga", raton = "naga",
+  ["ratón"] = "naga", xbox = "xbox", ps = "ps", playstation = "ps", dualsense = "ps",
+  steamcontroller = "steamcontroller", steam = "steamcontroller" }
+commands.aparato = function(arg)
+  if arg == "" then
+    if Muster.AskDevice then Muster.AskDevice() end
+    return
+  end
+  local key = DEVICE_ALIASES[arg]
+  if not key then Muster.Print(L.ASK_DEVICE_TEXT); return end
+  if InCombat() then return end
+  Muster.DB().device = key
+  if Muster.IsPad(key) then Muster.DB().pad = key end
+  Muster.Print(L.DEVICE_SET:format(Muster.devices[key].title or key))
+  commands[""]()
+end
+commands.device = commands.aparato
 commands.uideck = function() commands.ui("deck") end -- old spelling
 
 commands.check = function() Muster.Check() end
@@ -137,6 +171,7 @@ commands.graphics = commands.graficos
 -- Commands that change bars, keys or settings: undo can bring back what was there,
 -- and in combat they wait until it ends.
 local CHANGES = { [""] = true, ui = true, uideck = true, mando = true, gamepad = true, keys = true,
+  aparato = true, device = true,
   deshacer = true, undo = true, estilo = true, style = true, variante = true }
 
 local queue = {}

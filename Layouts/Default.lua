@@ -34,6 +34,21 @@ Muster.RegisterLayout("home", {
   clamp = true,
 })
 
+-- Keyboard: the number row as one row of 12 in the middle, Shift and Alt layers above it
+Muster.RegisterLayout("keyboard", {
+  base = "home",
+  bars = {
+    { module = "ActionBars", index = 1, point = "BOTTOM", x = -228, y = 95,  scale = 1, rows = 1,
+      paging = { shift = 0, alt = 0 }, center = true },
+    { module = "ActionBars", index = 5, point = "BOTTOM", x = -228, y = 140, scale = 1, rows = 1, center = true }, -- Shift
+    { module = "ActionBars", index = 6, point = "BOTTOM", x = -228, y = 185, scale = 1, rows = 1, center = true }, -- Alt
+  },
+  frames = {
+    { name = "PlayerFrame", point = "TOPRIGHT", bar = { module = "ActionBars", index = 6, button = 1 },  rel = "TOPLEFT",  x = -10, y = 0 },
+    { name = "TargetFrame", point = "TOPLEFT",  bar = { module = "ActionBars", index = 6, button = 12 }, rel = "TOPRIGHT", x = 10,  y = 0 },
+  },
+})
+
 -- Steam Deck: one gamepad drawn on screen, like the Naga grid at home (Shapes.lua):
 --      D^             Y  RB
 --   D<    D>       X     B
@@ -56,3 +71,6 @@ Muster.RegisterLayout("deck", {
   },
   clamp = true,
 })
+
+-- An Xbox, PlayStation or Steam Controller on a computer: the same drawn gamepad as the Deck
+Muster.RegisterLayout("pad", { base = "deck" })

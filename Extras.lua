@@ -9,6 +9,8 @@ local function DB()
   -- Older installs already set something up, so they count as used.
   if MusterDB.used == nil and (MusterDB.lastLayout or MusterDB.undo or MusterDB.overrides) then MusterDB.used = true end
   if MusterDB.auto == nil then MusterDB.auto = true end
+  -- Installs from before the device question already used the Naga setup at home
+  if MusterDB.device == nil and MusterDB.lastLayout then MusterDB.device = "naga" end
   MusterDB.learn = MusterDB.learn or "ask" -- "ask", "auto" or "off"
   return MusterDB
 end
@@ -96,18 +98,47 @@ function Muster.DetectDevice()
   return "home"
 end
 
--- Returns the list of /muster commands needed to match this device, possibly empty
+-- What you play with on this computer: the Steam Deck screen says so itself; anywhere else it is
+-- what you chose the first time (/muster aparato): naga, keyboard, xbox, ps or steamcontroller.
+-- nil means not chosen yet.
+Muster.HOME_DEVICES = { "naga", "keyboard", "xbox", "ps", "steamcontroller" }
+
+function Muster.Device()
+  if Muster.DetectDevice() == "deck" then return "deck" end
+  local d = DB().device
+  if d and Muster.devices[d] then return d end
+end
+
+function Muster.IsPad(name)
+  local dev = name and Muster.devices[name]
+  return dev and dev.pad and true or false
+end
+
+-- The screen layout that goes with each device: the Naga's three blocks, one row for the keyboard,
+-- a gamepad drawn on screen for the pads
+function Muster.LayoutFor(dev)
+  if dev == "deck" then return "deck" end
+  if dev == "keyboard" then return "keyboard" end
+  if Muster.IsPad(dev) then return "pad" end
+  return "home"
+end
+
+-- Returns the list of /muster commands needed to match this device, possibly empty,
+-- and "deck" or "home" for the message
 function Muster.AutoDeviceCommands()
-  local want = Muster.DetectDevice()
-  local pad = GetCVar("GamePadEnable") == "1"
+  local where = Muster.DetectDevice()
+  local dev = Muster.Device()
   local cmds = {}
-  if want == "deck" and not pad then cmds[#cmds + 1] = "mando" end
-  -- At home only the Deck's own gamepad mode is turned off: an Xbox or PlayStation pad stays on
-  if want == "home" and pad and Muster.PadName() == "deck" then cmds[#cmds + 1] = "mando off" end
+  if not dev then return cmds, where end
+  local want = Muster.LayoutFor(dev)
+  local pad = GetCVar("GamePadEnable") == "1"
+  if Muster.IsPad(dev) and not pad then cmds[#cmds + 1] = "mando" end
+  -- With the Naga or the keyboard only the Deck's own gamepad mode is turned off: a pad you plug in stays on
+  if not Muster.IsPad(dev) and pad and Muster.PadName() == "deck" then cmds[#cmds + 1] = "mando off" end
   -- Per character: each one has its own Bartender profile, so a new character gets the bars placed too
   local mine = DB().charLayout and DB().charLayout[Muster.CharKey()]
   if _G.Bartender4 and mine ~= want then cmds[#cmds + 1] = "ui " .. want end
-  return cmds, want
+  return cmds, where
 end
 
 ---------------------------------------------------------------------------

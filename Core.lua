@@ -420,7 +420,7 @@ function Muster.ApplyLayout(name)
     if #moved > 0 then msg = msg .. " " .. L.MOVED:format(table.concat(moved, ", ")) end
   end
   Muster.ApplyFrames(name)
-  if layout.base then msg = msg .. " " .. L.BACK_HOME end
+  if name == "deck" then msg = msg .. " " .. L.BACK_HOME end
   Muster.Print(msg)
 end
 

@@ -29,3 +29,27 @@ Muster.RegisterDevice("naga", {
     {"-", 11}, {"=", 12},
   },
 })
+
+-- A plain keyboard: the same keys (the number row), with the bars in one row on screen
+do
+  local naga = Muster.devices.naga
+  Muster.RegisterDevice("keyboard", {
+    title = Muster.L.KEYBOARD,
+    labels = naga.labels,
+    buttons = naga.buttons,
+    -- Drawing for the options sheet: a strip of keyboard with the number row
+    diagram = (function()
+      local d = {
+        shapes = {
+          { x = 14, y = 96,  w = 532, h = 128, r = 0.14, g = 0.14, b = 0.15 },             -- keyboard
+          { x = 22, y = 104, w = 516, h = 112, r = 0.09, g = 0.09, b = 0.10 },             -- key bed
+          { x = 30, y = 172, w = 80,  h = 34,  r = 0.20, g = 0.20, b = 0.22 },             -- Shift
+          { x = 116, y = 172, w = 60, h = 34,  r = 0.20, g = 0.20, b = 0.22 },             -- Alt
+        },
+        buttons = {},
+      }
+      for i = 1, 12 do d.buttons[i] = { x = 38 + (i - 1) * 44, y = 138 } end
+      return d
+    end)(),
+  })
+end

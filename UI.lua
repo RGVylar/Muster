@@ -55,8 +55,50 @@ panel.name = "Muster"
 local category
 
 local function DeviceText()
-  return Muster.DetectDevice() == "deck" and L.UI_DEV_DECK or L.UI_DEV_HOME
+  local d = Muster.Device()
+  if d == "deck" then return L.UI_DEV_DECK end
+  local dev = d and Muster.devices[d]
+  return dev and (dev.title or d) or L.UI_DEV_NONE
 end
+
+---------------------------------------------------------------------------
+-- The device question: the first /muster on a computer that is not the Deck, or /muster aparato
+---------------------------------------------------------------------------
+local picker = CreateFrame("Frame", "MusterDevicePicker", UIParent, BACKDROP)
+picker:SetFrameStrata("DIALOG")
+picker:SetPoint("CENTER", 0, 120)
+picker:SetClampedToScreen(true)
+picker:Hide()
+if picker.SetBackdrop then
+  picker:SetBackdrop({
+    bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+    tile = true, tileSize = 32, edgeSize = 32,
+    insets = { left = 11, right = 12, top = 12, bottom = 11 },
+  })
+end
+tinsert(UISpecialFrames, "MusterDevicePicker") -- Escape closes it
+do
+  local title = picker:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+  title:SetPoint("TOP", 0, -20)
+  title:SetText("Muster")
+  local q = picker:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+  q:SetPoint("TOP", title, "BOTTOM", 0, -8)
+  q:SetText(L.ASK_DEVICE)
+  local prev = q
+  for _, key in ipairs(Muster.HOME_DEVICES) do
+    local b = CreateFrame("Button", nil, picker, "UIPanelButtonTemplate")
+    b:SetSize(220, 24)
+    b:SetPoint("TOP", prev, "BOTTOM", 0, prev == q and -12 or -4)
+    local dev = Muster.devices[key]
+    b:SetText(dev and dev.title or key)
+    b:SetScript("OnClick", function() picker:Hide(); Run("aparato " .. key) end)
+    prev = b
+  end
+  picker:SetSize(270, 20 + 22 + 8 + 14 + 12 + #Muster.HOME_DEVICES * 28 + 18)
+end
+
+function Muster.AskDevice() picker:Show() end
 
 local function FullStatus()
   return L.UI_DETECTED:format(DeviceText()) .. "  |  " .. StatusText()
@@ -352,7 +394,15 @@ end
 local function PageLabel(page)
   local profile = Profile()
   local names = profile and profile.pageNames
-  if names and names[page] then return names[page] end
+  if names and names[page] then
+    -- Profiles name pages in both languages, "Batalla / Battle": keep the one for this client
+    local es, en = names[page]:match("^(.-)%s*/%s*(.+)$")
+    if es then
+      local loc = GetLocale and GetLocale() or ""
+      return (loc == "esES" or loc == "esMX") and es or en
+    end
+    return names[page]
+  end
   if page == "main" then return L.PAGE_MAIN end
   if page == "stealth" then return L.PAGE_STEALTH end
   local dev = Muster.devices[sheetDevice or "naga"] or {}
@@ -563,34 +613,72 @@ RefreshSheet = function()
   local found = false
   for _, p in ipairs(pages) do if p == sheetPage then found = true end end
   if not found then sheetPage = pages[1] end
+  -- Tabs as wide as their text, wrapping onto a new row before the panel's edge
+  local width = (sheet:GetWidth() or 0) - 40
+  if width < 300 then width = 600 end
+  local x, row = 0, 0
   for i, page in ipairs(pages) do
     local t = tabs[i]
     if not t then
       t = CreateFrame("Button", nil, sheet, "UIPanelButtonTemplate")
-      t:SetSize(110, 22)
-      t:SetPoint("TOPLEFT", sheet.tabAnchor, "BOTTOMLEFT", (i - 1) * 114, -8)
       tabs[i] = t
     end
     t:SetText(PageLabel(page))
+    local fs = t:GetFontString()
+    local w = math.max(80, math.ceil((fs and fs:GetStringWidth() or 80) + 24))
+    t:SetSize(w, 22)
+    if x > 0 and x + w > width then x, row = 0, row + 1 end
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", sheet.tabAnchor, "BOTTOMLEFT", x, -8 - row * 26)
+    x = x + w + 4
     t:SetScript("OnClick", function() sheetPage = page; RefreshSheet() end)
     if page == sheetPage then t:LockHighlight() else t:UnlockHighlight() end
     t:Show()
   end
   for i = #pages + 1, #tabs do tabs[i]:Hide() end
-  DrawDevice(Muster.devices[sheetDevice or "naga"] or {}, sheetPage)
+  canvas:ClearAllPoints()
+  canvas:SetPoint("TOPLEFT", sheet.tabAnchor, "BOTTOMLEFT", 0, -8 - (row + 1) * 26 - 10)
+  -- The device being shown, and a button to make it yours when it is not
+  for k, b in pairs(sheet.devButtons or {}) do
+    if k == sheetDevice then b:LockHighlight() else b:UnlockHighlight() end
+  end
+  local mine = Muster.Device()
+  local shown = Muster.devices[sheetDevice or "naga"]
+  sheet.mineText:SetText(L.UI_YOUR_DEVICE:format(mine == "deck" and L.UI_DEV_DECK
+    or (mine and Muster.devices[mine] and Muster.devices[mine].title) or L.UI_DEV_NONE))
+  if sheetDevice ~= mine and sheetDevice ~= "deck" and shown then
+    sheet.useBtn:SetText(L.UI_USE_DEVICE:format(shown.title or sheetDevice))
+    sheet.useBtn:Show()
+  else
+    sheet.useBtn:Hide()
+  end
+  DrawDevice(shown or {}, sheetPage)
 end
 
 do
   local sub = Title(sheet, "Muster - " .. L.UI_SHEET, L.UI_SHEET_HELP)
   -- One button per device: the drawing and the key names follow it
+  -- What you play with, and a button to switch to the device on show
+  sheet.mineText = sheet:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+  sheet.mineText:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -10)
+  sheet.useBtn = CreateFrame("Button", nil, sheet, "UIPanelButtonTemplate")
+  sheet.useBtn:SetSize(220, 22)
+  sheet.useBtn:SetPoint("LEFT", sheet.mineText, "RIGHT", 12, 0)
+  sheet.useBtn:SetScript("OnClick", function()
+    if sheetDevice then Run("aparato " .. sheetDevice) end
+    C_Timer.After(0.3, RefreshSheet)
+  end)
+  sheet.useBtn:Hide()
   local naga, prevD
-  for _, k in ipairs({ "naga", "deck", "steamcontroller", "xbox", "ps" }) do
+  sheet.devButtons = {}
+  for _, k in ipairs({ "naga", "keyboard", "deck", "steamcontroller", "xbox", "ps" }) do
     local b = CreateFrame("Button", nil, sheet, "UIPanelButtonTemplate")
     b:SetSize(k == "steamcontroller" and 130 or 100, 22)
     if prevD then b:SetPoint("LEFT", prevD, "RIGHT", 6, 0)
-    else b:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -10) end
+    else b:SetPoint("TOPLEFT", sheet.mineText, "BOTTOMLEFT", 0, -12) end
     b:SetText(k == "naga" and L.UI_NAGA_KEYS or (Muster.devices[k] and Muster.devices[k].title) or k)
     b:SetScript("OnClick", function() sheetDevice = k; RefreshSheet() end)
+    sheet.devButtons[k] = b
     naga = naga or b
     prevD = b
   end
@@ -598,7 +686,9 @@ do
   canvas:SetPoint("TOPLEFT", naga, "BOTTOMLEFT", 0, -44)
 
   sheet:SetScript("OnShow", function()
-    sheetDevice = sheetDevice or ((Muster.DetectDevice() == "deck" or GetCVar("GamePadEnable") == "1") and Muster.PadName() or "naga")
+    -- Open on your own device (the Deck on the Deck, the pad you use, the keyboard or the Naga)
+    sheetDevice = sheetDevice or (Muster.DetectDevice() == "deck" and "deck") or Muster.Device()
+      or (GetCVar("GamePadEnable") == "1" and Muster.PadName()) or "naga"
     RefreshSheet()
   end)
   sheet:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
@@ -721,6 +811,7 @@ local function MenuItems()
   local items = {
     { L.UI_PLACE_ALL, "" },
     { L.UI_BARS_HERE, "ui" },
+    { L.UI_CHANGE_DEV:format(DeviceText()), "aparato" },
     { L.UI_UNDO, "deshacer" },
     { L.UI_REVIEW, "revisar" },
   }
