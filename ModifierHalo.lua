@@ -2,52 +2,33 @@
 -- The halo is anchored to Bartender4 bars 5 and 6; it never changes bindings or actions.
 local Muster = _G.Muster
 
-local BLUE = { 0.25, 0.70, 1.00 }
-local PURPLE = { 0.76, 0.43, 1.00 }
-local PADDING = 7
+-- Per-button modifier feedback for the Naga's Shift and Alt action-bar layers.
+-- The overlays are separate UIParent frames, so we never alter protected action buttons.
+local SHIFT_TINT = { 1.00, 0.78, 0.22 } -- warm gold, similar to the pressed-button highlight
+local ALT_TINT = { 0.55, 0.72, 1.00 }   -- cool blue, clearly distinct from Shift
+local HIGHLIGHT_TEXTURE = "Interface\\\\Buttons\\\\ButtonHilight-Square"
 
-local function MakeHalo(name, color)
-  local f = CreateFrame("Frame", name, UIParent)
-  f:SetFrameStrata("HIGH")
-  f:SetFrameLevel(1000)
-  f:SetClampedToScreen(true)
-  f:Hide()
+local function CreateButtonHighlights(prefix, tint)
+  local highlights = {}
+  for i = 1, 12 do
+    local frame = CreateFrame("Frame", "Muster" .. prefix .. "Highlight" .. i, UIParent)
+    frame:SetFrameStrata("HIGH")
+    frame:SetFrameLevel(1000)
+    frame:Hide()
 
-  local function Edge(layer, thickness, alpha)
-    local edges = {}
-    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-      local t = f:CreateTexture(nil, "OVERLAY")
-      t:SetColorTexture(color[1], color[2], color[3], alpha)
-      if side == "TOP" then
-        t:SetPoint("TOPLEFT", f, "TOPLEFT")
-        t:SetPoint("TOPRIGHT", f, "TOPRIGHT")
-        t:SetHeight(thickness)
-      elseif side == "BOTTOM" then
-        t:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT")
-        t:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT")
-        t:SetHeight(thickness)
-      elseif side == "LEFT" then
-        t:SetPoint("TOPLEFT", f, "TOPLEFT")
-        t:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT")
-        t:SetWidth(thickness)
-      else
-        t:SetPoint("TOPRIGHT", f, "TOPRIGHT")
-        t:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT")
-        t:SetWidth(thickness)
-      end
-      edges[#edges + 1] = t
-    end
-    return edges
+    local texture = frame:CreateTexture(nil, "OVERLAY")
+    texture:SetAllPoints(frame)
+    texture:SetTexture(HIGHLIGHT_TEXTURE)
+    texture:SetBlendMode("ADD")
+    texture:SetVertexColor(tint[1], tint[2], tint[3], 1)
+    texture:SetAlpha(0.9)
+    highlights[i] = frame
   end
-
-  -- A soft outer glow with a crisp, bright line on top.
-  f.glow = Edge("glow", 8, 0.24)
-  f.line = Edge("line", 2, 0.95)
-  return f
+  return highlights
 end
 
-local shiftHalo = MakeHalo("MusterShiftHalo", BLUE)
-local altHalo = MakeHalo("MusterAltHalo", PURPLE)
+local shiftHighlights = CreateButtonHighlights("Shift", SHIFT_TINT)
+local altHighlights = CreateButtonHighlights("Alt", ALT_TINT)
 
 local function CurrentLayout()
   local db = MusterDB
@@ -62,26 +43,35 @@ local function GetActionBar(index)
   return module and module.actionbars and module.actionbars[index]
 end
 
-local function AnchorHalo(halo, bar)
+local function AnchorHighlights(highlights, bar)
   local buttons = bar and bar.buttons
-  local first, last = buttons and buttons[1], buttons and buttons[12]
-  if not (first and last and first.GetObjectType and last.GetObjectType) then
-    halo:Hide()
+  if not buttons then
+    for i = 1, 12 do highlights[i]:Hide() end
     return false
   end
 
-  halo:ClearAllPoints()
-  halo:SetPoint("TOPLEFT", first, "TOPLEFT", -PADDING, PADDING)
-  halo:SetPoint("BOTTOMRIGHT", last, "BOTTOMRIGHT", PADDING, -PADDING)
-  return true
+  local ready = true
+  for i = 1, 12 do
+    local button = buttons[i]
+    local frame = highlights[i]
+    if button and button.GetObjectType then
+      frame:ClearAllPoints()
+      frame:SetPoint("TOPLEFT", button, "TOPLEFT", -2, 2)
+      frame:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 2, -2)
+    else
+      frame:Hide()
+      ready = false
+    end
+  end
+  return ready
 end
 
 local shiftReady, altReady = false, false
 
 local function BindBars()
   if InCombatLockdown and InCombatLockdown() then return end
-  shiftReady = AnchorHalo(shiftHalo, GetActionBar(5))
-  altReady = AnchorHalo(altHalo, GetActionBar(6))
+  shiftReady = AnchorHighlights(shiftHighlights, GetActionBar(5))
+  altReady = AnchorHighlights(altHighlights, GetActionBar(6))
 end
 
 local function Update()
@@ -93,50 +83,7 @@ local function Update()
   local shiftVisible = supported and shiftReady and shiftBar and shiftBar:IsShown()
   local altVisible = supported and altReady and altBar and altBar:IsShown()
 
-  if shiftVisible and IsShiftKeyDown() then shiftHalo:Show() else shiftHalo:Hide() end
-  if altVisible and IsAltKeyDown() then altHalo:Show() else altHalo:Hide() end
-end
-
-local function Refresh()
-  if not shiftReady or not altReady then BindBars() end
-  Update()
-end
-
-local events = CreateFrame("Frame")
-events:RegisterEvent("PLAYER_ENTERING_WORLD")
-events:RegisterEvent("PLAYER_REGEN_ENABLED")
-events:RegisterEvent("MODIFIER_STATE_CHANGED")
-events:RegisterEvent("DISPLAY_SIZE_CHANGED")
-events:RegisterEvent("UI_SCALE_CHANGED")
-events:RegisterEvent("ADDON_LOADED")
-events:SetScript("OnEvent", function(_, event, addon)
-  if event == "ADDON_LOADED" and addon ~= "Bartender4" and addon ~= "Muster" then return end
-  if event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_ENTERING_WORLD"
-    or event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED"
-    or event == "ADDON_LOADED" then
-    local function delayed()
-      BindBars()
-      Update()
-    end
-    if C_Timer and C_Timer.After then C_Timer.After(0.5, delayed) else delayed() end
-  else
-    Update()
+  for i = 1, 12 do
+    if shiftVisible and IsShiftKeyDown() then shiftHighlights[i]:Show() else shiftHighlights[i]:Hide() end
+    if altVisible and IsAltKeyDown() then altHighlights[i]:Show() else altHighlights[i]:Hide() end
   end
-end)
-
--- Keep the indicator in sync when /muster ui changes between home, keyboard and Deck layouts.
-if hooksecurefunc and Muster.ApplyLayout then
-  hooksecurefunc(Muster, "ApplyLayout", function()
-    local function delayed()
-      BindBars()
-      Update()
-    end
-    if C_Timer and C_Timer.After then C_Timer.After(0.1, delayed) else delayed() end
-  end)
-end
-
--- Bartender can finish creating its buttons just after PLAYER_ENTERING_WORLD.
-if C_Timer and C_Timer.After then
-  C_Timer.After(2, Refresh)
-  C_Timer.After(5, Refresh)
-end
