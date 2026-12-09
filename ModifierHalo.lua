@@ -87,3 +87,49 @@ local function Update()
     if shiftVisible and IsShiftKeyDown() then shiftHighlights[i]:Show() else shiftHighlights[i]:Hide() end
     if altVisible and IsAltKeyDown() then altHighlights[i]:Show() else altHighlights[i]:Hide() end
   end
+
+end
+
+local function Refresh()
+  if not shiftReady or not altReady then BindBars() end
+  Update()
+end
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("PLAYER_ENTERING_WORLD")
+events:RegisterEvent("PLAYER_REGEN_ENABLED")
+events:RegisterEvent("MODIFIER_STATE_CHANGED")
+events:RegisterEvent("DISPLAY_SIZE_CHANGED")
+events:RegisterEvent("UI_SCALE_CHANGED")
+events:RegisterEvent("ADDON_LOADED")
+events:SetScript("OnEvent", function(_, event, addon)
+  if event == "ADDON_LOADED" and addon ~= "Bartender4" and addon ~= "Muster" then return end
+  if event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_ENTERING_WORLD"
+    or event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED"
+    or event == "ADDON_LOADED" then
+    local function delayed()
+      BindBars()
+      Update()
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(0.5, delayed) else delayed() end
+  else
+    Update()
+  end
+end)
+
+-- Keep the indicator in sync when /muster ui changes between home, keyboard and Deck layouts.
+if hooksecurefunc and Muster.ApplyLayout then
+  hooksecurefunc(Muster, "ApplyLayout", function()
+    local function delayed()
+      BindBars()
+      Update()
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(0.1, delayed) else delayed() end
+  end)
+end
+
+-- Bartender can finish creating its buttons just after PLAYER_ENTERING_WORLD.
+if C_Timer and C_Timer.After then
+  C_Timer.After(2, Refresh)
+  C_Timer.After(5, Refresh)
+end
