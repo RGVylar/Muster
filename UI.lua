@@ -353,8 +353,14 @@ do
   local auto = Check(panel, L.UI_AUTO, hSet, -2, -4)
   auto:SetScript("OnClick", function(self) DB().auto = self:GetChecked() and true or false end)
 
+  local modifierHighlights = Check(panel, L.UI_MODIFIER_HIGHLIGHTS, auto, 0, -4)
+  modifierHighlights:SetScript("OnClick", function(self)
+    DB().modifierHighlights = self:GetChecked() and true or false
+    if Muster.RefreshModifierHighlights then Muster.RefreshModifierHighlights() end
+  end)
+
   local learnLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-  learnLabel:SetPoint("TOPLEFT", auto, "BOTTOMLEFT", 4, -6)
+  learnLabel:SetPoint("TOPLEFT", modifierHighlights, "BOTTOMLEFT", 4, -6)
   learnLabel:SetText(L.UI_LEARN)
   local radios, prevR = {}, nil
   local function ShowLearn() for m, r in pairs(radios) do r:SetChecked(DB().learn == m) end end
@@ -489,6 +495,7 @@ do
   outer:SetScript("OnShow", function()
     refreshStatus()
     auto:SetChecked(DB().auto)
+    modifierHighlights:SetChecked(DB().modifierHighlights ~= false)
     hide:SetChecked(DB().minimap.hide)
     frames:SetChecked(DB().moveFrames ~= false)
     ShowLearn()
