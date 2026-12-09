@@ -6,7 +6,7 @@ local Muster = _G.Muster
 -- The overlays are separate UIParent frames, so we never alter protected action buttons.
 local SHIFT_TINT = { 1.00, 0.78, 0.22 } -- warm gold, similar to the pressed-button highlight
 local ALT_TINT = { 0.55, 0.72, 1.00 }   -- cool blue, clearly distinct from Shift
-local HIGHLIGHT_TEXTURE = "Interface\\\\Buttons\\\\ButtonHilight-Square"
+local HIGHLIGHT_TEXTURE = "Interface/Buttons/ButtonHilight-Square"
 
 local function CreateButtonHighlights(prefix, tint)
   local highlights = {}
