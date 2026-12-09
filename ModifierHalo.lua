@@ -74,6 +74,21 @@ local function BindBars()
   altReady = AnchorHighlights(altHighlights, GetActionBar(6))
 end
 
+local function ButtonHasAction(button)
+  if not button then return false end
+
+  -- Bartender4 exposes the action slot on its action buttons. Read the
+  -- secure attribute first, then the regular field used by some versions.
+  local action = button.GetAttribute and button:GetAttribute("action")
+  if not action then action = button.action end
+  if type(action) ~= "number" then return false end
+
+  -- HasAction is the most direct check; GetActionInfo is a compatible fallback.
+  if HasAction then return HasAction(action) end
+  if GetActionInfo then return GetActionInfo(action) ~= nil end
+  return false
+end
+
 local function Update()
   local layout = CurrentLayout()
   -- These two separate layers are visible in Muster's home and keyboard layouts.
@@ -84,8 +99,22 @@ local function Update()
   local altVisible = supported and altReady and altBar and altBar:IsShown()
 
   for i = 1, 12 do
-    if shiftVisible and IsShiftKeyDown() then shiftHighlights[i]:Show() else shiftHighlights[i]:Hide() end
-    if altVisible and IsAltKeyDown() then altHighlights[i]:Show() else altHighlights[i]:Hide() end
+    local shiftButton = shiftBar and shiftBar.buttons and shiftBar.buttons[i]
+    local altButton = altBar and altBar.buttons and altBar.buttons[i]
+    local shiftOccupied = ButtonHasAction(shiftButton)
+    local altOccupied = ButtonHasAction(altButton)
+
+    if shiftVisible and shiftOccupied and IsShiftKeyDown() then
+      shiftHighlights[i]:Show()
+    else
+      shiftHighlights[i]:Hide()
+    end
+
+    if altVisible and altOccupied and IsAltKeyDown() then
+      altHighlights[i]:Show()
+    else
+      altHighlights[i]:Hide()
+    end
   end
 
 end
@@ -99,6 +128,7 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("MODIFIER_STATE_CHANGED")
+events:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
 events:RegisterEvent("DISPLAY_SIZE_CHANGED")
 events:RegisterEvent("UI_SCALE_CHANGED")
 events:RegisterEvent("ADDON_LOADED")
@@ -112,6 +142,9 @@ events:SetScript("OnEvent", function(_, event, addon)
       Update()
     end
     if C_Timer and C_Timer.After then C_Timer.After(0.5, delayed) else delayed() end
+  elseif event == "ACTIONBAR_SLOT_CHANGED" then
+    -- A spell/item was added, removed, or moved: refresh occupied-button state.
+    Update()
   else
     Update()
   end
