@@ -93,7 +93,8 @@ local function Update()
   local layout = CurrentLayout()
   -- These two separate layers are visible in Muster's home and keyboard layouts.
   -- On Deck/gamepad layouts the main bar pages instead, and bars 5/6 are hidden.
-  local supported = layout == "home" or layout == "keyboard"
+  local enabled = not (MusterDB and MusterDB.modifierHighlights == false)
+  local supported = enabled and (layout == "home" or layout == "keyboard")
   local shiftBar, altBar = GetActionBar(5), GetActionBar(6)
   local shiftVisible = supported and shiftReady and shiftBar and shiftBar:IsShown()
   local altVisible = supported and altReady and altBar and altBar:IsShown()
@@ -123,6 +124,9 @@ local function Refresh()
   if not shiftReady or not altReady then BindBars() end
   Update()
 end
+
+-- Called by the options checkbox so changes take effect immediately.
+Muster.RefreshModifierHighlights = Update
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
