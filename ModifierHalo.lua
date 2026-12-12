@@ -1,9 +1,8 @@
--- Visual feedback for the Naga's Shift and Alt action-bar layers.
--- The halo is anchored to Bartender4 bars 5 and 6; it never changes bindings or actions.
+-- Per-button feedback for the Shift and Alt layers (Bartender4 bars 5 and 6): while you hold the
+-- modifier, the buttons of that layer that hold something light up. The overlays are separate
+-- UIParent frames, so protected action buttons, bindings and actions are never touched.
 local Muster = _G.Muster
 
--- Per-button modifier feedback for the Naga's Shift and Alt action-bar layers.
--- The overlays are separate UIParent frames, so we never alter protected action buttons.
 local SHIFT_TINT = { 1.00, 0.78, 0.22 } -- warm gold, similar to the pressed-button highlight
 local ALT_TINT = { 0.55, 0.72, 1.00 }   -- cool blue, clearly distinct from Shift
 local HIGHLIGHT_TEXTURE = "Interface/Buttons/ButtonHilight-Square"

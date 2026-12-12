@@ -34,49 +34,31 @@ local PAD_ACTIONS = {
 -- LB is a modifier on these pads, so whatever it did before (the Deck targets with it) goes
 local PAD_CLEAR = { "PADLSHOULDER" }
 
--- Drawing shared by both pads: body, grips, triggers, and a strip below for LB + button
-local function PadDiagram(dpadHigh, faceY, image)
-  -- PlayStation: d-pad top left, left stick lower in the middle. Xbox: the other way round.
-  local dX, dY = dpadHigh and 95 or 195, dpadHigh and 120 or 190
-  local sX, sY = dpadHigh and 195 or 95, dpadHigh and 190 or 120 -- left stick
-  return {
-    image = image,
-    shapes = {
-      { x = 30,  y = 50,  w = 500, h = 170, r = 0.16, g = 0.16, b = 0.18 },  -- body
-      { x = 20,  y = 150, w = 150, h = 110, r = 0.16, g = 0.16, b = 0.18 },  -- left grip
-      { x = 390, y = 150, w = 150, h = 110, r = 0.16, g = 0.16, b = 0.18 },  -- right grip
-      { x = 40,  y = 26,  w = 110, h = 12,  r = 0.30, g = 0.30, b = 0.32 },  -- LB / LT
-      { x = 410, y = 26,  w = 110, h = 12,  r = 0.30, g = 0.30, b = 0.32 },  -- RB / RT
-      { x = 60,  y = 268, w = 440, h = 50,  r = 0.12, g = 0.12, b = 0.13, a = 0.8 }, -- LB + buttons
-      { x = sX - 22, y = sY - 22, w = 44, h = 44, r = 0.08, g = 0.08, b = 0.09 },     -- left stick
-      { x = 343, y = 168, w = 44, h = 44, r = 0.08, g = 0.08, b = 0.09 },             -- right stick
-    },
-    buttons = {
-      [1] = { x = 430, y = faceY }, [2] = { x = 465, y = faceY - 33 }, [3] = { x = 500, y = faceY }, -- left, top, right
-      [4] = { x = 465, y = 18 },                                                                     -- RB
-      [5] = { x = dX, y = dY - 33 }, [6] = { x = dX + 35, y = dY }, [7] = { x = dX, y = dY + 33 }, [8] = { x = dX - 35, y = dY },
-      [9] = { x = 130, y = 302 }, [10] = { x = 230, y = 302 }, [11] = { x = 330, y = 302 }, [12] = { x = 430, y = 302 },
-    },
-  }
+-- Photo layouts (Media/PadXbox.tga, Media/PadPlayStation.tga): the real pad, photographed from the
+-- front, with the four "LB/L1 held" buttons on a strip below. Positions are the centres of the real
+-- buttons in the sheet's 560x330 space, spread a little so the 28-point icons do not overlap.
+-- Photos: Xbox Series controller by uKER, DualSense by Xephuwu, both CC BY-SA 4.0 (Wikimedia Commons).
+local STRIP = { [9] = { x = 130, y = 302 }, [10] = { x = 230, y = 302 }, [11] = { x = 330, y = 302 }, [12] = { x = 430, y = 302 } }
+local function Photo(image, b, a)
+  local buttons = {}
+  for i = 1, 8 do buttons[i] = { x = b[i][1], y = b[i][2] } end
+  for i, p in pairs(STRIP) do buttons[i] = p end
+  local actions = {}
+  for k, v in pairs(a) do actions[k] = { x = v[1], y = v[2], label = v[3] } end
+  return { image = image, iconSize = 28, buttons = buttons, actions = actions }
 end
 
-local function Actions(d, names)
-  d.actions = {
-    PAD1         = { x = 465, y = 147,      label = names.a },
-    PADRSTICK    = { x = 365, y = 235,      label = "R3" },
-    PADLSTICK    = { x = names.l3x, y = names.l3y, label = "L3" },
-    PADBACK      = { x = 230, y = names.menuY, label = names.back },
-    PADFORWARD   = { x = 330, y = names.menuY, label = names.start },
-  }
-  return d
-end
+local XBOX_PHOTO = Photo("Interface\\AddOns\\Muster\\Media\\PadXbox",
+  { {355, 73}, {387, 38}, {424, 74}, {338, 14}, {240, 105}, {272, 138}, {240, 172}, {208, 138} },
+  { PAD1 = {444, 116, "A"}, PADRSTICK = {348, 170, "R3"}, PADLSTICK = {150, 100, "L3"},
+    PADBACK = {150, 22, "View"}, PADFORWARD = {290, 22, "Menu"} })
 
 Muster.RegisterDevice("xbox", {
   title = "Xbox",
   pad = true,
   labels = { "X", "Y", "B", "RB", "D^", "D>", "Dv", "D<", "LB+X", "LB+Y", "LB+B", "LB+RB" },
   shiftLabel = "LT", altLabel = "RT",
-  diagram = Actions(PadDiagram(false, 120, "Interface\\AddOns\\Muster\\Media\\PadXbox"), { a = "A", back = "View", start = "Menu", l3x = 95, l3y = 163, menuY = 75 }),
+  diagram = XBOX_PHOTO,
   note = "PAD_NOTE_XBOX",
   cvars = PAD_CVARS, buttons = PAD_BUTTONS, actions = PAD_ACTIONS, clear = PAD_CLEAR,
 })
@@ -100,7 +82,10 @@ Muster.RegisterDevice("ps", {
     PADLSHOULDER = "L1", PADRSHOULDER = "R1", PADLTRIGGER = "L2", PADRTRIGGER = "R2",
     PADFORWARD = "Opt", PADBACK = "Sh",
   },
-  diagram = Actions(PadDiagram(true, 120, "Interface\\AddOns\\Muster\\Media\\PadPlayStation"), { a = CROSS, back = "Share", start = "Options", l3x = 195, l3y = 235, menuY = 135 }),
+  diagram = Photo("Interface\\AddOns\\Muster\\Media\\PadPlayStation",
+    { {374, 68}, {410, 33}, {448, 68}, {455, 14}, {146, 41}, {181, 76}, {146, 111}, {111, 76} },
+    { PAD1 = {462, 129, CROSS}, PADRSTICK = {348, 165, "R3"}, PADLSTICK = {207, 165, "L3"},
+      PADBACK = {62, 14, "Share"}, PADFORWARD = {318, 20, "Options"} }),
   note = "PAD_NOTE_PS",
   cvars = PAD_CVARS, buttons = PAD_BUTTONS, actions = PAD_ACTIONS, clear = PAD_CLEAR,
 })
@@ -112,26 +97,24 @@ Muster.RegisterDevice("steamcontroller", {
   pad = true,
   labels = deck.labels,
   shiftLabel = deck.shiftLabel, altLabel = deck.altLabel,
+  -- Photo of the Steam Controller (2026), icons on the buttons you can see, arrows to the ones you can't
   diagram = {
     image = "Interface\\AddOns\\Muster\\Media\\PadSteamController",
-    shapes = {
-      { x = 30,  y = 40,  w = 500, h = 180, r = 0.20, g = 0.20, b = 0.22 },  -- body
-      { x = 20,  y = 150, w = 140, h = 90,  r = 0.20, g = 0.20, b = 0.22 },  -- left grip
-      { x = 400, y = 150, w = 140, h = 90,  r = 0.20, g = 0.20, b = 0.22 },  -- right grip
-      { x = 175, y = 120, w = 80,  h = 80,  r = 0.10, g = 0.10, b = 0.11 },  -- left trackpad
-      { x = 305, y = 120, w = 80,  h = 80,  r = 0.10, g = 0.10, b = 0.11 },  -- right trackpad
-      { x = 40,  y = 30,  w = 110, h = 10,  r = 0.30, g = 0.30, b = 0.32 },  -- LB / LT
-      { x = 410, y = 30,  w = 110, h = 10,  r = 0.30, g = 0.30, b = 0.32 },  -- RB / RT
-      { x = 30,  y = 252, w = 500, h = 56,  r = 0.12, g = 0.12, b = 0.13, a = 0.8 }, -- grip buttons
+    iconSize = 20,
+    buttons = {
+      [1] = { x = 350, y = 70 }, [2] = { x = 370, y = 59 }, [3] = { x = 386, y = 79 }, -- X Y B, on the buttons
+      [4] = { x = 407, y = 12 },                                                      -- RB (arrow to the shoulder)
+      [5] = { x = 212, y = 32 }, [6] = { x = 232, y = 49 }, [7] = { x = 209, y = 65 }, [8] = { x = 192, y = 48 }, -- d-pad
+      [9] = { x = 130, y = 272 }, [11] = { x = 170, y = 272 }, [12] = { x = 400, y = 272 }, [10] = { x = 440, y = 272 }, -- grip buttons (arrows)
     },
-    buttons = deck.diagram.buttons,
+    legend = { x = 14, y = 304, w = 532 }, -- fixed actions as one line of text
     actions = {
-      PAD1         = { x = 465, y = 142, label = "A" },
-      PADLSHOULDER = { x = 95,  y = 19,  label = "LB" },
-      PADLSTICK    = { x = 95,  y = 224, label = "L3" },
-      PADRSTICK    = { x = 465, y = 224, label = "R3" },
-      PADBACK      = { x = 230, y = 90,  label = "View" },
-      PADFORWARD   = { x = 330, y = 90,  label = "Menu" },
+      PAD1         = { label = "A" },
+      PADLSHOULDER = { label = "LB" },
+      PADLSTICK    = { label = "L3" },
+      PADRSTICK    = { label = "R3" },
+      PADBACK      = { label = "View" },
+      PADFORWARD   = { label = "Menu" },
     },
   },
   note = "PAD_NOTE_SC",

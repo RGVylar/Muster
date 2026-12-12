@@ -667,6 +667,10 @@ local function ActionLabel(i)
   return f
 end
 
+local legend = canvas:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+legend:SetJustifyH("LEFT")
+legend:SetWordWrap(true)
+
 local function BindingName(binding)
   return _G["BINDING_NAME_" .. binding] or binding
 end
@@ -706,6 +710,7 @@ local function DrawDevice(dev, page)
       n = n + 1
       local b = SlotButton(n)
       b.index, b.slot = i, first + i - 1
+      b:SetSize(dia.iconSize or ICON, dia.iconSize or ICON) -- photos use smaller icons over the real buttons
       b:ClearAllPoints()
       b:SetPoint("CENTER", canvas, "TOPLEFT", pos.x, -pos.y)
       b.icon:SetTexture(GetActionTexture(b.slot) or "Interface\\Buttons\\UI-Quickslot")
@@ -716,10 +721,13 @@ local function DrawDevice(dev, page)
   end
   for i = n + 1, #pool.buttons do pool.buttons[i]:Hide() end
 
-  local k = 0
+  -- Fixed actions: boxes at their place, or (dia.legend) one line of text under the picture
+  local k, parts = 0, {}
   for _, a in ipairs(dev.actions or {}) do
     local pos = dia.actions and dia.actions[a[1]]
-    if pos then
+    if pos and dia.legend then
+      parts[#parts + 1] = "|cffffd100" .. (pos.label or a[1]) .. ":|r " .. BindingName(a[2])
+    elseif pos then
       k = k + 1
       local f = ActionLabel(k)
       f:ClearAllPoints()
@@ -729,6 +737,15 @@ local function DrawDevice(dev, page)
     end
   end
   for i = k + 1, #pool.actions do pool.actions[i]:Hide() end
+  if dia.legend and #parts > 0 then
+    legend:ClearAllPoints()
+    legend:SetPoint("TOPLEFT", canvas, "TOPLEFT", dia.legend.x, -dia.legend.y)
+    legend:SetWidth(dia.legend.w or 532)
+    legend:SetText(table.concat(parts, "   "))
+    legend:Show()
+  else
+    legend:Hide()
+  end
 end
 
 local tabs = {}
@@ -819,16 +836,26 @@ do
   canvas:SetPoint("TOPLEFT", rowFirst, "BOTTOMLEFT", 0, -44)
 
   -- Share: export and import your changes, or capture someone's bars to make a profile
+  -- Title and help above the text box, the buttons under it (they ran off the panel beside it)
+  local shareTitle = sheet:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+  shareTitle:SetPoint("TOPLEFT", canvas, "BOTTOMLEFT", 0, -12)
+  shareTitle:SetText(L.UI_SHARE)
+  local shareHelp = sheet:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  shareHelp:SetPoint("TOPLEFT", shareTitle, "BOTTOMLEFT", 0, -4)
+  shareHelp:SetWidth(560)
+  shareHelp:SetJustifyH("LEFT")
+  shareHelp:SetText(L.UI_SHARE_HELP)
   local box = CreateFrame("EditBox", nil, sheet, "InputBoxTemplate")
-  box:SetSize(420, 22)
-  box:SetPoint("TOPLEFT", canvas, "BOTTOMLEFT", 6, -12)
+  box:SetSize(554, 22)
+  box:SetPoint("TOPLEFT", shareHelp, "BOTTOMLEFT", 6, -6)
   box:SetAutoFocus(false)
   box:SetMaxLetters(0)
   box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
   local function Small(text, anchor, x, w)
     local b = CreateFrame("Button", nil, sheet, "UIPanelButtonTemplate")
-    b:SetSize(w or 100, 22)
-    b:SetPoint("LEFT", anchor, "RIGHT", x or 8, 0)
+    b:SetSize(w or 110, 22)
+    if anchor == box then b:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -6, -6)
+    else b:SetPoint("LEFT", anchor, "RIGHT", x or 8, 0) end
     b:SetText(text)
     return b
   end
@@ -854,11 +881,6 @@ do
     GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(L.UI_CAPTURE_HELP, 1, 1, 1, true); GameTooltip:Show()
   end)
   cap:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  local shareHelp = sheet:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-  shareHelp:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -6, -6)
-  shareHelp:SetPoint("RIGHT", sheet, "RIGHT", -16, 0)
-  shareHelp:SetJustifyH("LEFT")
-  shareHelp:SetText(L.UI_SHARE_HELP)
   function Muster.ShowCapture()
     if Muster.OpenSheet then Muster.OpenSheet() end
     C_Timer.After(0.2, ShowCapture)

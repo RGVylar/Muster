@@ -7,18 +7,15 @@ Muster.RegisterDevice("naga", {
   title = "Razer Naga 12",
   -- What to print on each of the 12 buttons in the options sheet
   labels = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=" },
-  -- Drawing for the options sheet: the side of the mouse with its 3x4 grid
+  -- Options sheet: a photo of the mouse with the icons on its 12 numbered keys. Photo: Media/CREDITS.md
   diagram = {
     image = "Interface\\AddOns\\Muster\\Media\\PadNaga",
-    shapes = {
-      { x = 190, y = 8,  w = 180, h = 314, r = 0.14, g = 0.14, b = 0.15 }, -- mouse body
-      { x = 208, y = 62, w = 144, h = 196, r = 0.07, g = 0.07, b = 0.08 }, -- side plate
-    },
+    iconSize = 22,
     buttons = {
-      [1] = { x = 235, y = 88 },  [2] = { x = 280, y = 88 },  [3] = { x = 325, y = 88 },
-      [4] = { x = 235, y = 133 }, [5] = { x = 280, y = 133 }, [6] = { x = 325, y = 133 },
-      [7] = { x = 235, y = 178 }, [8] = { x = 280, y = 178 }, [9] = { x = 325, y = 178 },
-      [10] = { x = 235, y = 223 }, [11] = { x = 280, y = 223 }, [12] = { x = 325, y = 223 },
+      [1] = { x = 395, y = 221 },  [2] = { x = 389, y = 185 },  [3] = { x = 377, y = 145 },
+      [4] = { x = 423, y = 209 },  [5] = { x = 415, y = 173 },  [6] = { x = 405, y = 131 },
+      [7] = { x = 450, y = 199 },  [8] = { x = 444, y = 162 },  [9] = { x = 428, y = 121 },
+      [10] = { x = 474, y = 186 },  [11] = { x = 467, y = 153 },  [12] = { x = 457, y = 117 },
     },
   },
   -- { key, button number 1-12 }. Shift- and Alt- versions go to the shift and alt pages.

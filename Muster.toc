@@ -4,7 +4,7 @@
 ## Notes-esES: Deja tu forma de jugar montada en cualquier aparato: habilidades, teclas y pantalla (/muster)
 ## Author: RGVylar and contributors
 ## Version: 3.30
-## IconTexture: Interface\\AddOns\\Muster\\Media\\Icon
+## IconTexture: Interface\AddOns\Muster\Media\Icon
 ## SavedVariables: MusterDB
 ## OptionalDeps: Bartender4
 ## X-License: MIT

@@ -10,29 +10,25 @@ Muster.RegisterDevice("deck", {
   -- What to print on each of the 12 buttons in the options sheet (9-12 = back buttons via Steam Input)
   labels = { "X", "Y", "B", "RB", "D^", "D>", "Dv", "D<", "L4", "R4", "L5", "R5" },
   shiftLabel = "LT", altLabel = "RT",
-  -- Drawing for the options sheet (560x330 canvas, x/y = centre of each button, from the top left)
+  -- Options sheet (560x330 canvas, x/y = centre of each icon, from the top left): a photo of the
+  -- whole Deck: icons on the buttons you can see, arrows to the ones you can't. Photo: Media/CREDITS.md
   diagram = {
     image = "Interface\\AddOns\\Muster\\Media\\PadDeck",
-    shapes = {
-      { x = 10,  y = 40,  w = 540, h = 200, r = 0.18, g = 0.18, b = 0.20 }, -- body
-      { x = 165, y = 55,  w = 230, h = 150, r = 0.04, g = 0.04, b = 0.05 }, -- screen
-      { x = 40,  y = 30,  w = 110, h = 10,  r = 0.30, g = 0.30, b = 0.32 }, -- LB / LT
-      { x = 410, y = 30,  w = 110, h = 10,  r = 0.30, g = 0.30, b = 0.32 }, -- RB / RT
-      { x = 30,  y = 252, w = 500, h = 56,  r = 0.12, g = 0.12, b = 0.13, a = 0.8 }, -- back buttons
-    },
+    iconSize = 18,
     buttons = {
-      [1] = { x = 430, y = 105 }, [2] = { x = 465, y = 72 }, [3] = { x = 500, y = 105 }, -- X Y B
-      [4] = { x = 470, y = 19 },                                                       -- RB
-      [5] = { x = 95, y = 72 }, [6] = { x = 130, y = 105 }, [7] = { x = 95, y = 138 }, [8] = { x = 60, y = 105 }, -- d-pad
-      [9] = { x = 70, y = 280 }, [11] = { x = 125, y = 280 }, [12] = { x = 435, y = 280 }, [10] = { x = 490, y = 280 }, -- L4 L5 R5 R4
+      [1] = { x = 500, y = 55 }, [2] = { x = 518, y = 39 }, [3] = { x = 538, y = 55 }, -- X Y B, on the buttons
+      [4] = { x = 545, y = 13 },                                                      -- RB (arrow to the shoulder)
+      [5] = { x = 47, y = 40 }, [6] = { x = 66, y = 59 }, [7] = { x = 47, y = 76 }, [8] = { x = 30, y = 59 }, -- d-pad
+      [9] = { x = 40, y = 268 }, [11] = { x = 80, y = 268 }, [12] = { x = 480, y = 268 }, [10] = { x = 520, y = 268 }, -- L4 L5 R5 R4 (arrows)
     },
+    legend = { x = 14, y = 304, w = 532 }, -- fixed actions as one line of text
     actions = {
-      PAD1         = { x = 465, y = 142, label = "A" },
-      PADLSHOULDER = { x = 95,  y = 19,  label = "LB" },
-      PADLSTICK    = { x = 150, y = 216, label = "L3" },
-      PADRSTICK    = { x = 410, y = 216, label = "R3" },
-      PADBACK      = { x = 230, y = 225, label = "Select" },
-      PADFORWARD   = { x = 330, y = 225, label = "Start" },
+      PAD1         = { label = "A" },
+      PADLSHOULDER = { label = "LB" },
+      PADLSTICK    = { label = "L3" },
+      PADRSTICK    = { label = "R3" },
+      PADBACK      = { label = "Select" },
+      PADFORWARD   = { label = "Start" },
     },
   },
   note = "DECK_NOTE", -- locale key printed after binding
